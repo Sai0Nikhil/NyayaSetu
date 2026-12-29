@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -12,6 +12,7 @@ import {
   Square,
   Upload,
   Users,
+  Volume2,
 } from 'lucide-react';
 import { api, type CaseSearchResponse, type CorpusStatsResponse } from '../api/client';
 
@@ -36,8 +37,41 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+
+  useEffect(() => {
+    return () => {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const toggleReadAloud = (id: string, text: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      setError('Read Aloud is not supported in this browser.');
+      return;
+    }
+    const synth = window.speechSynthesis;
+    if (speakingId === id) {
+      synth.cancel();
+      setSpeakingId(null);
+      return;
+    }
+    synth.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = synth.getVoices();
+    const inVoice = voices.find((v) => v.lang.toLowerCase().startsWith('en-in')) || voices.find((v) => v.lang.toLowerCase().startsWith('en'));
+    if (inVoice) utter.voice = inVoice;
+    utter.lang = inVoice?.lang || 'en-IN';
+    utter.rate = 0.98;
+    utter.onend = () => setSpeakingId((cur) => (cur === id ? null : cur));
+    utter.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
+    setSpeakingId(id);
+    synth.speak(utter);
+  };
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -282,7 +316,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               <span className={`mono-tag ${result.engine === 'nyayasetu' ? 'tag-neem' : 'tag-cyan'}`}>
                 {result.engine === 'nyayasetu' ? 'NYAYASETU LOCAL AI DOSSIER' : 'GEMINI CLOUD RESPONSE'}
               </span>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
                 <span className="mono-tag tag-marigold">
                   Sources Searched: {result.total_sources_searched.toLocaleString()}
                 </span>
@@ -290,6 +324,19 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   Downloadable Case Files: {result.downloadable_papers_count}
                 </span>
                 <span className="mono-tag tag-cyan">{result.latency_ms} ms</span>
+                <button
+                  type="button"
+                  className={`btn-hud btn-read-aloud ${speakingId === 'summary' ? 'btn-gulmohar' : 'btn-ghost'}`}
+                  onClick={() =>
+                    toggleReadAloud(
+                      'summary',
+                      `${result.analysis}. Applicable sections: ${result.applicable_sections.slice(0, 6).join(', ')}.`,
+                    )
+                  }
+                >
+                  {speakingId === 'summary' ? <Square size={14} /> : <Volume2 size={14} />}
+                  {speakingId === 'summary' ? 'Stop Reading' : 'Read Aloud'}
+                </button>
               </div>
             </div>
 
@@ -322,22 +369,50 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
           {/* Bare Act Provision Details (from Local Statute DB) */}
           {result.statutes.length > 0 && (
             <div className="hud-card hud-card-accent-marigold">
-              <span className="mono-tag tag-marigold">
-                <BookOpen size={14} /> APPLICABLE INDIAN STATUTES ({result.statutes.length})
-              </span>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                <span className="mono-tag tag-marigold">
+                  <BookOpen size={14} /> APPLICABLE INDIAN STATUTES ({result.statutes.length})
+                </span>
+                <button
+                  type="button"
+                  className={`btn-hud btn-read-aloud ${speakingId === 'statutes-all' ? 'btn-gulmohar' : 'btn-ghost'}`}
+                  onClick={() =>
+                    toggleReadAloud(
+                      'statutes-all',
+                      result.statutes.map((s) => `${s.section}. ${s.title}. ${s.summary}`).join(' '),
+                    )
+                  }
+                >
+                  {speakingId === 'statutes-all' ? <Square size={14} /> : <Volume2 size={14} />}
+                  {speakingId === 'statutes-all' ? 'Stop Reading' : 'Read All Statutes'}
+                </button>
+              </div>
               <div className="statutes-grid" style={{ marginTop: 12 }}>
-                {result.statutes.map((st, idx) => (
-                  <div key={idx} className="metric-tile">
-                    <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 6, marginBottom: 4 }}>
-                      <strong style={{ fontSize: '0.94rem' }}>{st.section}</strong>
-                      <span className="mono-tag tag-cyan">{st.era}</span>
+                {result.statutes.map((st, idx) => {
+                  const stSpeakId = `statute-${idx}`;
+                  return (
+                    <div key={idx} className="metric-tile">
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                        <strong style={{ fontSize: '0.94rem' }}>{st.section}</strong>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <span className="mono-tag tag-cyan">{st.era}</span>
+                          <button
+                            type="button"
+                            className={`btn-hud btn-read-aloud ${speakingId === stSpeakId ? 'btn-gulmohar' : 'btn-ghost'}`}
+                            onClick={() => toggleReadAloud(stSpeakId, `${st.section}. ${st.title}. ${st.summary}`)}
+                          >
+                            {speakingId === stSpeakId ? <Square size={13} /> : <Volume2 size={13} />}
+                            {speakingId === stSpeakId ? 'Stop' : 'Read Aloud'}
+                          </button>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--maroon)', marginBottom: 4 }}>
+                        {st.title} — {st.act_name}
+                      </div>
+                      <div style={{ fontSize: '0.86rem', color: 'var(--ink)', lineHeight: 1.5 }}>{st.summary}</div>
                     </div>
-                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--maroon)', marginBottom: 4 }}>
-                      {st.title} — {st.act_name}
-                    </div>
-                    <div style={{ fontSize: '0.86rem', color: 'var(--ink)', lineHeight: 1.5 }}>{st.summary}</div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
           )}
@@ -349,11 +424,24 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 Court Case Dossiers &amp; Rulings ({result.cases.length})
               </h3>
               <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
-                Click Download PDF / TXT on any NyayaSetu case to save the full judgment paper.
+                Click Read Aloud or Download PDF / TXT on any NyayaSetu case.
               </span>
             </div>
 
-            {result.cases.map((c) => (
+            {result.cases.map((c) => {
+              const caseSpeakId = `case-${c.case_id}`;
+              const caseSpeechText = [
+                c.case_title,
+                c.file_number ? `File number ${c.file_number}` : '',
+                c.court,
+                c.judgment_year ? `Year ${c.judgment_year}` : '',
+                c.judge ? `Judge: ${c.judge}` : '',
+                c.forwardings ? `Appeal history: ${c.forwardings}` : '',
+                `Court holding: ${c.holdings}`,
+              ]
+                .filter(Boolean)
+                .join('. ');
+              return (
               <article key={c.case_id} className="hud-card dossier-card">
                 <div className="dossier-header">
                   <div>
@@ -371,6 +459,14 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   </div>
 
                   <div className="dossier-download-group">
+                    <button
+                      type="button"
+                      className={`btn-hud btn-read-aloud ${speakingId === caseSpeakId ? 'btn-gulmohar' : 'btn-ghost'}`}
+                      onClick={() => toggleReadAloud(caseSpeakId, caseSpeechText)}
+                    >
+                      {speakingId === caseSpeakId ? <Square size={14} /> : <Volume2 size={14} />}
+                      {speakingId === caseSpeakId ? 'Stop Reading' : 'Read Aloud'}
+                    </button>
                     {c.download_pdf_url ? (
                       <a
                         className="btn-hud btn-marigold"
@@ -453,7 +549,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   </div>
                 )}
               </article>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
