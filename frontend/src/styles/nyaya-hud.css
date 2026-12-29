@@ -1,0 +1,412 @@
+/* ==========================================================================
+   NyayaSetu — Color = Legal Voice HUD Design System
+   Bench Indigo #141B4D | Paper #F7F5FF | Marigold #FFB000 |
+   Arc Cyan #22D3EE | Gulmohar #FF5A4D | Neem #2FCB83
+   ========================================================================== */
+
+:root {
+  --bench-indigo: #141b4d;
+  --bench-obsidian: #0b1033;
+  --bench-panel: rgba(20, 27, 77, 0.72);
+  --bench-panel-border: rgba(34, 211, 238, 0.24);
+  --paper: #f7f5ff;
+  --paper-ink: #13183d;
+
+  --marigold: #ffb000;       /* Court's Binding Holding / Ratio */
+  --arc-cyan: #22d3ee;       /* Student Advocate Voice */
+  --gulmohar: #ff5a4d;       /* Bench Challenge / Opposing Submission / Alert */
+  --neem: #2fcb83;           /* Verified Statute Provision */
+
+  --text-primary: #f8faff;
+  --text-muted: #b5c0e8;
+
+  --font-display: 'Anek Latin', 'Anek Devanagari', system-ui, sans-serif;
+  --font-serif: 'Source Serif 4', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  margin: 0;
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 12% 14%, rgba(34, 211, 238, 0.16), transparent 36%),
+    radial-gradient(circle at 86% 18%, rgba(255, 176, 0, 0.16), transparent 38%),
+    radial-gradient(circle at 52% 92%, rgba(47, 203, 131, 0.14), transparent 42%),
+    linear-gradient(155deg, var(--bench-obsidian) 0%, var(--bench-indigo) 55%, #1d1654 100%);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle tactical courtroom HUD grid */
+.hud-grid-bg {
+  background-image:
+    linear-gradient(rgba(34, 211, 238, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 211, 238, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.hud-shell {
+  max-width: 1420px;
+  margin: 0 auto;
+  padding: 18px 22px 48px;
+}
+
+/* Top Command Header */
+.hud-topbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 20px;
+  border-radius: 18px;
+  background: rgba(11, 16, 51, 0.82);
+  border: 1px solid rgba(34, 211, 238, 0.35);
+  box-shadow:
+    0 12px 36px rgba(5, 8, 28, 0.55),
+    inset 0 0 24px rgba(34, 211, 238, 0.08);
+  backdrop-filter: blur(14px);
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand-orb {
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: conic-gradient(from 130deg, var(--arc-cyan), var(--marigold), var(--neem), var(--gulmohar), var(--arc-cyan));
+  display: grid;
+  place-items: center;
+  color: var(--bench-obsidian);
+  font-weight: 800;
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.45);
+}
+
+.brand-title {
+  margin: 0;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(90deg, #ffffff 0%, var(--arc-cyan) 55%, var(--marigold) 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.brand-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+/* Color = Legal Voice Legend Strip */
+.voice-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 18px;
+}
+
+.voice-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  background: rgba(11, 16, 51, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.voice-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+}
+
+.dot-cyan { background: var(--arc-cyan); box-shadow: 0 0 10px var(--arc-cyan); }
+.dot-marigold { background: var(--marigold); box-shadow: 0 0 10px var(--marigold); }
+.dot-neem { background: var(--neem); box-shadow: 0 0 10px var(--neem); }
+.dot-gulmohar { background: var(--gulmohar); box-shadow: 0 0 10px var(--gulmohar); }
+
+/* Navigation Tabs */
+.hud-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.hud-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(20, 27, 77, 0.6);
+  color: var(--text-muted);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.hud-tab:hover {
+  transform: translateY(-1px);
+  border-color: var(--arc-cyan);
+  color: #ffffff;
+}
+
+.hud-tab.active {
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.22), rgba(255, 176, 0, 0.2));
+  border-color: var(--arc-cyan);
+  color: #ffffff;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.28);
+}
+
+/* HUD Glass Cards & Reading Paper Surfaces */
+.hud-card {
+  background: var(--bench-panel);
+  border: 1px solid var(--bench-panel-border);
+  border-radius: 18px;
+  padding: 20px;
+  box-shadow: 0 16px 40px rgba(4, 7, 26, 0.45);
+  backdrop-filter: blur(12px);
+}
+
+.hud-card-accent-cyan { border-top: 3px solid var(--arc-cyan); }
+.hud-card-accent-marigold { border-top: 3px solid var(--marigold); }
+.hud-card-accent-neem { border-top: 3px solid var(--neem); }
+.hud-card-accent-gulmohar { border-top: 3px solid var(--gulmohar); }
+
+.paper-card {
+  background: var(--paper);
+  color: var(--paper-ink);
+  border-radius: 14px;
+  padding: 16px 18px;
+  font-family: var(--font-serif);
+  line-height: 1.55;
+  border-left: 5px solid var(--marigold);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.25);
+}
+
+.paper-card.statute { border-left-color: var(--neem); }
+.paper-card.challenge { border-left-color: var(--gulmohar); }
+.paper-card.advocate { border-left-color: var(--arc-cyan); }
+
+.arena-grid {
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 18px;
+}
+
+@media (max-width: 960px) {
+  .arena-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Buttons & Inputs */
+.btn-hud {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, opacity 0.14s ease;
+}
+
+.btn-hud:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.btn-cyan {
+  background: linear-gradient(135deg, #22d3ee, #06b6d4);
+  color: #061229;
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.35);
+}
+
+.btn-marigold {
+  background: linear-gradient(135deg, #ffb000, #f59e0b);
+  color: #1c1000;
+  box-shadow: 0 0 18px rgba(255, 176, 0, 0.35);
+}
+
+.btn-neem {
+  background: linear-gradient(135deg, #2fcb83, #10b981);
+  color: #042416;
+  box-shadow: 0 0 16px rgba(47, 203, 131, 0.35);
+}
+
+.btn-gulmohar {
+  background: linear-gradient(135deg, #ff5a4d, #ef4444);
+  color: #ffffff;
+  box-shadow: 0 0 16px rgba(255, 90, 77, 0.38);
+}
+
+.btn-ghost {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.hud-input,
+.hud-textarea,
+.hud-select {
+  width: 100%;
+  background: rgba(11, 16, 51, 0.85);
+  color: #ffffff;
+  border: 1px solid rgba(34, 211, 238, 0.32);
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+}
+
+.hud-input:focus,
+.hud-textarea:focus,
+.hud-select:focus {
+  outline: none;
+  border-color: var(--marigold);
+  box-shadow: 0 0 0 3px rgba(255, 176, 0, 0.22);
+}
+
+/* Badges & Monospace Tags */
+.mono-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 9px;
+  border-radius: 7px;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tag-neem { background: rgba(47, 203, 131, 0.16); color: var(--neem); border: 1px solid rgba(47, 203, 131, 0.45); }
+.tag-marigold { background: rgba(255, 176, 0, 0.16); color: var(--marigold); border: 1px solid rgba(255, 176, 0, 0.45); }
+.tag-cyan { background: rgba(34, 211, 238, 0.16); color: var(--arc-cyan); border: 1px solid rgba(34, 211, 238, 0.45); }
+.tag-gulmohar { background: rgba(255, 90, 77, 0.18); color: #ff8e85; border: 1px solid rgba(255, 90, 77, 0.5); }
+
+/* Animated Oral Waveform (Active only during recording/processing) */
+.waveform-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 44px;
+}
+
+.waveform-bar {
+  width: 5px;
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(180deg, var(--arc-cyan), var(--neem));
+}
+
+.waveform-bar.active {
+  animation: wavePulse 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes wavePulse {
+  0% { height: 8px; opacity: 0.5; }
+  100% { height: 40px; opacity: 1; }
+}
+
+/* Signature Verification Thread */
+.verification-thread {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  margin-bottom: 10px;
+}
+
+.verification-thread.verified {
+  background: rgba(47, 203, 131, 0.14);
+  border: 1px solid var(--neem);
+  color: var(--neem);
+}
+
+.verification-thread.unverified {
+  background: rgba(255, 90, 77, 0.16);
+  border: 1px solid var(--gulmohar);
+  color: #ff9f97;
+}
+
+/* Judgment Scanner Sweep */
+.scanner-box {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 2px dashed rgba(34, 211, 238, 0.45);
+  background: rgba(11, 16, 51, 0.65);
+  padding: 18px;
+}
+
+.scanner-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, var(--arc-cyan), var(--marigold), transparent);
+  box-shadow: 0 0 18px var(--arc-cyan);
+  animation: scanSweep 1.6s linear infinite;
+}
+
+@keyframes scanSweep {
+  0% { top: 0%; }
+  100% { top: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .waveform-bar.active,
+  .scanner-beam {
+    animation: none;
+  }
+}
+
+.score-ring-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.metric-tile {
+  background: rgba(11, 16, 51, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 12px;
+  padding: 12px;
+}
+
+.metric-value {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-family: var(--font-mono);
+}
