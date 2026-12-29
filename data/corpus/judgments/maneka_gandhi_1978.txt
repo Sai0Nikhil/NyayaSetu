@@ -1,0 +1,14 @@
+[FACTS]
+The petitioner, Maneka Gandhi, had her passport impounded by the Government of India in July 1977 under Section 10(3)(c) of the Passports Act, 1967, in "public interest," without furnishing reasons or affording her a prior hearing. She challenged the order under Article 32 of the Constitution of India.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Learned counsel for the petitioner submitted that the right to travel abroad is an integral facet of personal liberty under Article 21, and that "procedure established by law" cannot mean any arbitrary statutory procedure; it must satisfy natural justice and the reasonableness requirements of Articles 14 and 19.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Learned Attorney General on behalf of the Union of India contended that under A.K. Gopalan v. State of Madras (1950), Articles 19, 21, and 22 are mutually exclusive, and once Parliament enacts a valid law under Section 10(3)(c), courts cannot test the substantive fairness or natural justice compliance of the procedure. Counsel further argued that audi alteram partem would frustrate urgent impounding in public interest.
+
+[COURT_HOLDING]
+Overruling the A.K. Gopalan compartmentalization, a seven-judge Constitution Bench of the Supreme Court held that Articles 14, 19, and 21 form a "golden triangle" and are not mutually exclusive. Any "procedure established by law" under Article 21 must be "fair, just, and reasonable," not fanciful, oppressive, or arbitrary. Where prior notice could defeat urgent impounding, a post-decisional hearing must be afforded immediately.
+
+[FINAL_ORDER]
+Writ Petition disposed of with the Union's undertaking to supply reasons and grant a post-decisional hearing; Section 10(3)(c) upheld subject to reading in procedural fairness.

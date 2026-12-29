@@ -1,0 +1,14 @@
+[FACTS]
+A nine-judge Constitution Bench examined whether the right to privacy is a guaranteed Fundamental Right under the Constitution of India in challenges arising from the Aadhaar biometric identification scheme.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Counsel for the petitioners argued that informational self-determination and bodily integrity are intrinsic to human dignity under Article 21 and cannot be treated as mere common-law or statutory rights removable by ordinary legislation.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Learned counsel for the Union of India and certain States contended that the Constituent Assembly deliberately omitted an express right to privacy and that prior eight-judge and six-judge rulings in M.P. Sharma (1954) and Kharak Singh (1962) established that privacy is not a Fundamental Right under Part III of the Constitution.
+
+[COURT_HOLDING]
+The Supreme Court unanimously overruled M.P. Sharma and Kharak Singh to the extent they held privacy was not protected, declaring that the right to privacy is protected as an intrinsic part of the right to life and personal liberty under Article 21 and Part III freedoms. Any State infringement of privacy must satisfy a four-fold proportionality standard: (1) legality (existence of a valid law), (2) legitimate State aim, (3) proportionality (rational nexus and least intrusive means), and (4) procedural guarantees against abuse.
+
+[FINAL_ORDER]
+Reference answered affirmatively: Right to Privacy is a Fundamental Right under Article 21 of the Constitution of India.

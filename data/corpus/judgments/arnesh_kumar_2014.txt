@@ -1,0 +1,14 @@
+[FACTS]
+Arnesh Kumar was arrested in a matrimonial cruelty case under Section 498A IPC (corresponding to Section 85 BNS) and Section 4 of the Dowry Prohibition Act, carrying punishment up to three years and seven years respectively, without the police recording necessity or issuing a Section 41A CrPC notice.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Learned counsel for the petitioner submitted that Section 498A IPC is routinely invoked to trigger automatic arrest of husbands and elderly family members without preliminary verification, violating personal liberty under Article 21 and Section 41 CrPC.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the State of Bihar contended that once a cognizable and non-bailable complaint is disclosed, the investigating officer possesses statutory authority under Section 41 CrPC to arrest the accused to ensure investigation and prevent tampering with witnesses.
+
+[COURT_HOLDING]
+The Supreme Court held that police officers must not make automatic arrests in offences punishable with imprisonment up to seven years (now consolidated under Section 35 BNSS 2023). Officers must record specific written reasons under the Section 41(1)(b)(ii) checklist and issue a notice of appearance under Section 41A CrPC (Section 35(3) BNSS). Magistrates must scrutinize police reasons before authorizing mechanical remand under Section 167 CrPC (Section 187 BNSS), failing which officers face departmental action and contempt.
+
+[FINAL_ORDER]
+Provisional anticipatory bail granted absolute; mandatory eight-point arrest checklist directions issued to all State Governments and High Courts.

@@ -1,0 +1,67 @@
+{
+  "act_name": "Constitution of India",
+  "short_code": "COI",
+  "code_era": "constitutional",
+  "sections": [
+    {
+      "number": "13",
+      "citation_ref": "Article 13, Constitution of India",
+      "heading": "Laws inconsistent with or in derogation of the fundamental rights",
+      "text": "(1) All laws in force in the territory of India immediately before the commencement of this Constitution, in so far as they are inconsistent with the provisions of this Part, shall, to the extent of such inconsistency, be void.\n(2) The State shall not make any law which takes away or abridges the rights conferred by this Part and any law made in contravention of this clause shall, to the extent of the contravention, be void.\n(3) 'Law' includes any Ordinance, order, bye-law, rule, regulation, notification, custom or usage having in the territory of India the force of law."
+    },
+    {
+      "number": "14",
+      "citation_ref": "Article 14, Constitution of India",
+      "heading": "Equality before law",
+      "text": "The State shall not deny to any person equality before the law or the equal protection of the laws within the territory of India. Permits reasonable classification founded on intelligible differentia having a rational nexus to the statutory object, and prohibits manifest arbitrariness (E.P. Royappa; Shayara Bano)."
+    },
+    {
+      "number": "19",
+      "citation_ref": "Article 19, Constitution of India",
+      "heading": "Protection of certain rights regarding freedom of speech, etc.",
+      "text": "(1) All citizens shall have the right— (a) to freedom of speech and expression; (b) to assemble peaceably and without arms; (c) to form associations or unions or co-operative societies; (d) to move freely throughout the territory of India; (e) to reside and settle in any part of the territory of India; (g) to practise any profession, or to carry on any occupation, trade or business.\n(2) Reasonable restrictions on Article 19(1)(a) may be imposed by law in the interests of sovereignty and integrity of India, security of the State, friendly relations with foreign States, public order, decency or morality, or in relation to contempt of court, defamation or incitement to an offence."
+    },
+    {
+      "number": "20",
+      "citation_ref": "Article 20, Constitution of India",
+      "heading": "Protection in respect of conviction for offences",
+      "text": "(1) No person shall be convicted of any offence except for violation of a law in force at the time of the commission of the act charged as an offence, nor be subjected to a penalty greater than that which might have been inflicted under the law in force at the time of the commission of the offence (ex post facto protection).\n(2) No person shall be prosecuted and punished for the same offence more than once (double jeopardy).\n(3) No person accused of any offence shall be compelled to be a witness against himself (right against self-incrimination)."
+    },
+    {
+      "number": "21",
+      "citation_ref": "Article 21, Constitution of India",
+      "heading": "Protection of life and personal liberty",
+      "text": "No person shall be deprived of his life or personal liberty except according to procedure established by law. Procedure must be fair, just, and reasonable (Maneka Gandhi v. Union of India, 1978), and any infringement of life, liberty, or informational privacy must satisfy legality, legitimate aim, proportionality, and procedural safeguards (K.S. Puttaswamy v. Union of India, 2017)."
+    },
+    {
+      "number": "22",
+      "citation_ref": "Article 22, Constitution of India",
+      "heading": "Protection against arrest and detention in certain cases",
+      "text": "(1) No person who is arrested shall be detained in custody without being informed, as soon as may be, of the grounds for such arrest nor shall he be denied the right to consult, and to be defended by, a legal practitioner of his choice.\n(2) Every person who is arrested and detained in custody shall be produced before the nearest magistrate within a period of twenty-four hours of such arrest excluding the time necessary for the journey from the place of arrest to the court of the magistrate."
+    },
+    {
+      "number": "32",
+      "citation_ref": "Article 32, Constitution of India",
+      "heading": "Remedies for enforcement of rights conferred by this Part",
+      "text": "(1) The right to move the Supreme Court by appropriate proceedings for the enforcement of the rights conferred by this Part is guaranteed.\n(2) The Supreme Court shall have power to issue directions or orders or writs, including writs in the nature of habeas corpus, mandamus, prohibition, quo warranto and certiorari, whichever may be appropriate, for the enforcement of any of the rights conferred by this Part."
+    },
+    {
+      "number": "136",
+      "citation_ref": "Article 136, Constitution of India",
+      "heading": "Special leave to appeal by the Supreme Court",
+      "text": "(1) Notwithstanding anything in this Chapter, the Supreme Court may, in its discretion, grant special leave to appeal from any judgment, decree, determination, sentence or order in any cause or matter passed or made by any court or tribunal in the territory of India."
+    },
+    {
+      "number": "141",
+      "citation_ref": "Article 141, Constitution of India",
+      "heading": "Law declared by Supreme Court to be binding on all courts",
+      "text": "The law declared by the Supreme Court shall be binding on all courts within the territory of India. Only the ratio decidendi (not obiter dicta or counsel submissions) constitutes binding precedent under Article 141."
+    },
+    {
+      "number": "226",
+      "citation_ref": "Article 226, Constitution of India",
+      "heading": "Power of High Courts to issue certain writs",
+      "text": "(1) Notwithstanding anything in article 32, every High Court shall have power, throughout the territories in relation to which it exercises jurisdiction, to issue to any person or authority, including any Government, directions, orders or writs (habeas corpus, mandamus, prohibition, quo warranto, certiorari) for the enforcement of Fundamental Rights and for any other purpose."
+    }
+  ]
+}

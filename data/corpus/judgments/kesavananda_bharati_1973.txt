@@ -1,0 +1,14 @@
+[FACTS]
+His Holiness Kesavananda Bharati challenged the Kerala Land Reforms legislation and the 24th, 25th, and 29th Constitutional Amendments before a 13-judge Constitution Bench under Article 32.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Learned counsel Nani Palkhivala submitted that Parliament's constituent power under Article 368 is subject to implied limitations and cannot destroy the essential features and fundamental rights of the Constitution.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the Union and State of Kerala contended that Parliament under Article 368 possesses plenary, unlimited power to amend or abrogate any part of the Constitution, including Part III Fundamental Rights.
+
+[COURT_HOLDING]
+By a 7:6 majority, the 13-judge Bench overruled Golaknath (1967) and held that while Parliament can amend any part of the Constitution including Fundamental Rights, Article 368 does not empower Parliament to alter or destroy the "Basic Structure" of the Constitution (supremacy of the Constitution, secularism, federalism, judicial review, separation of powers, democracy).
+
+[FINAL_ORDER]
+24th Amendment upheld; second part of Article 31C excluding judicial review struck down; Basic Structure doctrine established as binding constitutional law.

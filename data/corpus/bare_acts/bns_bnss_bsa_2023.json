@@ -1,0 +1,147 @@
+{
+  "act_name": "Bharatiya Nyaya Sanhita, 2023 / BNSS 2023 / BSA 2023",
+  "short_code": "BNS/BNSS/BSA",
+  "code_era": "bns_2023",
+  "sections": [
+    {
+      "number": "3(5)",
+      "citation_ref": "Section 3(5) BNS 2023",
+      "legacy_equivalent": "Section 34 IPC 1860",
+      "heading": "Common intention",
+      "text": "When a criminal act is done by several persons in furtherance of the common intention of all, each of such persons is liable for that act in the same manner as if it were done by him alone. Effective from 1 July 2024."
+    },
+    {
+      "number": "61",
+      "citation_ref": "Section 61 BNS 2023",
+      "legacy_equivalent": "Section 120A/120B IPC 1860",
+      "heading": "Criminal conspiracy",
+      "text": "(1) When two or more persons agree to do, or cause to be done, an illegal act or an act which is not illegal by illegal means, such an agreement is designated a criminal conspiracy. (2) Punishment for criminal conspiracy to commit an offence punishable with death, imprisonment for life, or rigorous imprisonment for two years or upwards."
+    },
+    {
+      "number": "100",
+      "citation_ref": "Section 100 BNS 2023",
+      "legacy_equivalent": "Section 299 IPC 1860",
+      "heading": "Culpable homicide",
+      "text": "Whoever causes death by doing an act with the intention of causing death, or with the intention of causing such bodily injury as is likely to cause death, or with the knowledge that he is likely by such act to cause death, commits the offence of culpable homicide."
+    },
+    {
+      "number": "101",
+      "citation_ref": "Section 101 BNS 2023",
+      "legacy_equivalent": "Section 300 IPC 1860",
+      "heading": "Murder",
+      "text": "Except in the cases hereinafter excepted, culpable homicide is murder if the act by which death is caused is done with the intention of causing death, or with the intention of causing bodily injury sufficient in the ordinary course of nature to cause death (Virsa Singh test), or with knowledge that the act is so imminently dangerous that it must in all probability cause death."
+    },
+    {
+      "number": "103",
+      "citation_ref": "Section 103 BNS 2023",
+      "legacy_equivalent": "Section 302 IPC 1860 (1:2 split: 103(1) murder; 103(2) mob lynching)",
+      "heading": "Punishment for murder",
+      "text": "(1) Whoever commits murder shall be punished with death or imprisonment for life, and shall also be liable to fine.\n(2) When a group of five or more persons acting in concert commits murder on the ground of race, caste or community, sex, place of birth, language, personal belief or any other similar ground, each member of such group shall be punished with death or with imprisonment for life, and shall also be liable to fine."
+    },
+    {
+      "number": "105",
+      "citation_ref": "Section 105 BNS 2023",
+      "legacy_equivalent": "Section 304 IPC 1860",
+      "heading": "Punishment for culpable homicide not amounting to murder",
+      "text": "Punishes culpable homicide not amounting to murder with imprisonment for life or imprisonment of not less than five years up to ten years (Part I: intention), or up to ten years or fine (Part II: knowledge without intention)."
+    },
+    {
+      "number": "106",
+      "citation_ref": "Section 106 BNS 2023",
+      "legacy_equivalent": "Section 304A IPC 1860",
+      "heading": "Causing death by negligence",
+      "text": "(1) Whoever causes death of any person by doing any rash or negligent act not amounting to culpable homicide shall be punished with imprisonment up to five years and fine; if by a registered medical practitioner while performing a medical procedure, up to two years and fine.\n(2) Causing death by rash and negligent driving of a vehicle and escaping without reporting to a police officer or Magistrate soon after the incident carries enhanced punishment up to ten years."
+    },
+    {
+      "number": "111",
+      "citation_ref": "Section 111 BNS 2023",
+      "legacy_equivalent": "New codified offence in BNS 2023 (no direct IPC 1860 equivalent)",
+      "heading": "Organised crime",
+      "text": "Any continuing unlawful activity including kidnapping, robbery, vehicle theft, extortion, land grabbing, contract killing, economic offence, cyber-crimes, trafficking in persons, drugs, weapons or illicit goods by a person or group acting as a member of an organised crime syndicate."
+    },
+    {
+      "number": "152",
+      "citation_ref": "Section 152 BNS 2023",
+      "legacy_equivalent": "Replaces/recasts repealed Section 124A IPC (Sedition)",
+      "heading": "Act endangering sovereignty, unity and integrity of India",
+      "text": "Whoever, purposely or knowingly, by words, either spoken or written, or by signs, or by visible representation, or by electronic communication or by use of financial mean, or otherwise, excites or attempts to excite, secession or armed rebellion or subversive activities, or encourages feelings of separatist activities or endangers sovereignty or unity and integrity of India, shall be punished with imprisonment for life or imprisonment up to seven years and fine."
+    },
+    {
+      "number": "303",
+      "citation_ref": "Section 303 BNS 2023",
+      "legacy_equivalent": "Sections 378 & 379 IPC 1860 (M:1 merge)",
+      "heading": "Theft",
+      "text": "(1) Whoever, intending to take dishonestly any movable property out of the possession of any person without that person's consent, moves that property in order to such taking, is said to commit theft.\n(2) Punishment up to three years imprisonment, or fine, or both; enhanced punishment for subsequent convictions; community service option for first-time theft under five thousand rupees on return of property."
+    },
+    {
+      "number": "304",
+      "citation_ref": "Section 304 BNS 2023",
+      "legacy_equivalent": "New distinct offence in BNS 2023 (formerly prosecuted as theft/robbery under IPC)",
+      "heading": "Snatching",
+      "text": "(1) Theft is snatching if, in order to commit theft, the offender suddenly or quickly or forcibly seizes or secures or grabs or takes away from any person or from his possession any movable property.\n(2) Punishable with imprisonment up to three years and fine."
+    },
+    {
+      "number": "316",
+      "citation_ref": "Section 316 BNS 2023",
+      "legacy_equivalent": "Sections 405 & 406-409 IPC 1860",
+      "heading": "Criminal breach of trust",
+      "text": "Whoever, being in any manner entrusted with property or dominion over property, dishonestly misappropriates or converts to his own use that property, or dishonestly uses or disposes of it in violation of any direction of law or legal contract, commits criminal breach of trust."
+    },
+    {
+      "number": "318",
+      "citation_ref": "Section 318 BNS 2023",
+      "legacy_equivalent": "Sections 415 & 420 IPC 1860",
+      "heading": "Cheating",
+      "text": "Whoever, by deceiving any person, fraudulently or dishonestly induces the person so deceived to deliver any property to any person, or to consent that any person shall retain any property, or intentionally induces the person so deceived to do or omit to do anything which he would not do or omit if he were not so deceived, commits cheating. Dishonestly inducing delivery of property under Section 318(4) corresponds to Section 420 IPC."
+    },
+    {
+      "number": "356",
+      "citation_ref": "Section 356 BNS 2023",
+      "legacy_equivalent": "Sections 499 & 500 IPC 1860",
+      "heading": "Defamation",
+      "text": "Whoever, by words either spoken or intended to be read, or by signs or visible representations, makes or publishes any imputation concerning any person intending to harm, or knowing or having reason to believe that such imputation will harm, the reputation of such person, commits defamation, subject to ten statutory exceptions. Punishable with simple imprisonment up to two years, fine, both, or community service."
+    },
+    {
+      "number": "35",
+      "citation_ref": "Section 35 BNSS 2023",
+      "legacy_equivalent": "Section 41 & 41A CrPC 1973",
+      "heading": "When police may arrest without warrant",
+      "text": "Consolidates Section 41 and 41A CrPC. Police cannot arrest mechanically for offences punishable up to 7 years without recording written necessity reasons; a notice of appearance must be issued first (aligning with Arnesh Kumar v. State of Bihar). For persons over 60 or infirm in offences under 3 years, prior DSP permission is required under Section 35(7)."
+    },
+    {
+      "number": "173",
+      "citation_ref": "Section 173 BNSS 2023",
+      "legacy_equivalent": "Section 154 CrPC 1973",
+      "heading": "Information in cognizable cases (Zero FIR & e-FIR)",
+      "text": "Every information relating to the commission of a cognizable offence, irrespective of the area where the offence is committed (Zero FIR), may be given orally or by electronic communication (e-FIR, to be signed within three days) to an officer in charge of a police station. Preliminary enquiry (up to 14 days with DSP permission) is permitted for offences punishable with 3 to 7 years."
+    },
+    {
+      "number": "480",
+      "citation_ref": "Section 480 BNSS 2023",
+      "legacy_equivalent": "Section 437 CrPC 1973",
+      "heading": "When bail may be taken in case of non-bailable offence",
+      "text": "Governs bail before Magistrate/Court in non-bailable offences, retaining discretion to grant bail to persons under 18, women, sick or infirm persons, and codifying statutory bail conditions."
+    },
+    {
+      "number": "482",
+      "citation_ref": "Section 482 BNSS 2023",
+      "legacy_equivalent": "Section 438 CrPC 1973",
+      "heading": "Direction for grant of bail to person apprehending arrest (Anticipatory Bail)",
+      "text": "When any person has reason to believe that he may be arrested on an accusation of having committed a non-bailable offence, he may apply to the High Court or Court of Session for a direction that in the event of arrest he shall be released on bail."
+    },
+    {
+      "number": "528",
+      "citation_ref": "Section 528 BNSS 2023",
+      "legacy_equivalent": "Section 482 CrPC 1973",
+      "heading": "Saving of inherent powers of High Court",
+      "text": "Nothing in this Sanhita shall be deemed to limit or affect the inherent powers of the High Court to make such orders as may be necessary to give effect to any order under this Sanhita, or to prevent abuse of the process of any Court or otherwise to secure the ends of justice."
+    },
+    {
+      "number": "63",
+      "citation_ref": "Section 63 BSA 2023",
+      "legacy_equivalent": "Section 65B Indian Evidence Act 1872",
+      "heading": "Admissibility of electronic records",
+      "text": "Electronic records stored in semiconductor memory or any communication device (including cloud/servers) are admissible as secondary/primary electronic evidence when accompanied by a Schedule-mandated certificate (by the person in control + an expert where required) incorporating the hash value of the electronic record."
+    }
+  ]
+}

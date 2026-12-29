@@ -1,0 +1,14 @@
+[FACTS]
+Election petitions raised the question whether a Section 65B(4) Indian Evidence Act certificate (now Section 63(4) BSA 2023) is mandatory for electronic records when the original device is not produced before the Court.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Counsel argued that strict insistence on a Section 65B(4) certificate defeats justice when a hostile party or telecom operator refuses to issue the certificate even after due diligence.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the respondent contended that Anvar P.V. v. P.K. Basheer (2014) correctly declared Section 65B a complete code, rendering uncertified secondary electronic printouts/CDs inadmissible.
+
+[COURT_HOLDING]
+A three-judge Bench affirmed Anvar P.V. and overruled Shafhi Mohammad (2018), holding that a certificate under Section 65B(4) IEA (now Section 63 BSA 2023) is a mandatory condition precedent to admissibility of secondary electronic evidence. However, the certificate is unnecessary if the original physical electronic device itself (primary evidence) is produced before the court. Where a party applies for a certificate and the custodian refuses, the court may direct production using judicial powers under CrPC/CPC/Evidence Act.
+
+[FINAL_ORDER]
+Reference answered: Mandatory Section 65B(4) certificate rule upheld subject to primary-device exception and judicial compulsion remedies.

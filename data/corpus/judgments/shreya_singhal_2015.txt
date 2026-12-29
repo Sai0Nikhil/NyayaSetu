@@ -1,0 +1,14 @@
+[FACTS]
+Writ petitions challenged Section 66A of the Information Technology Act, 2000, which criminalized sending "grossly offensive" or "menacing" electronic messages, as violative of Article 19(1)(a).
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Counsel argued that vague and overbroad terms such as "grossly offensive" and "annoyance" produce a chilling effect on legitimate online speech and fall outside the eight exhaustive heads of Article 19(2).
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Learned Additional Solicitor General contended that the abuse of social media necessitates a wide statutory net and that mere possibility of abuse by police does not render Section 66A unconstitutional if read down.
+
+[COURT_HOLDING]
+The Supreme Court struck down Section 66A IT Act in its entirety as unconstitutional under Article 19(1)(a) and not saved by Article 19(2). The Court distinguished "discussion" and "advocacy" from "incitement," holding that Section 66A suffered from unconstitutional vagueness and overbreadth, while reading down Section 79(3)(b) intermediary liability to require actual knowledge via a court order or government notification.
+
+[FINAL_ORDER]
+Section 66A IT Act struck down completely; Section 79 read down.

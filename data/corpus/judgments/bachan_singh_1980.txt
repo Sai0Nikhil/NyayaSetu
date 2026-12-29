@@ -1,0 +1,14 @@
+[FACTS]
+Multiple writ petitions challenged the constitutional validity of the death penalty under Section 302 IPC (now Section 103(1) BNS 2023) and the sentencing discretion under Section 354(3) CrPC.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Counsel for the petitioners argued that capital punishment violates Articles 14, 19, and 21 as unguided, cruel, and irreversible, failing the test of proportionality and reasoned sentencing.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the Union contended that Parliament retained capital punishment for aggravated murder and Section 354(3) CrPC requires "special reasons" for imposing death, satisfying constitutional safeguards.
+
+[COURT_HOLDING]
+By a 4:1 majority (with Bhagwati J. dissenting), the Constitution Bench upheld the constitutionality of the death penalty for murder, establishing the "rarest of rare" doctrine: life imprisonment is the rule and death is the exception, permissible only when the alternative option of life imprisonment is unquestionably foreclosed after weighing both aggravating and mitigating circumstances relating to both the crime and the criminal.
+
+[FINAL_ORDER]
+Writ petitions dismissed; Section 302 IPC upheld subject to the rarest-of-rare sentencing standard.

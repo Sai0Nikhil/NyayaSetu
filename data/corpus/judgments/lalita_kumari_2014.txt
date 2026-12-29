@@ -1,0 +1,14 @@
+[FACTS]
+A Constitution Bench resolved conflicting judicial views on whether a police officer has discretion to conduct a preliminary inquiry before registering an FIR upon receiving information disclosing a cognizable offence under Section 154 CrPC (now Section 173 BNSS 2023).
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Learned counsel submitted that the word "shall" in Section 154(1) CrPC leaves zero discretion to the police once a cognizable offence is disclosed; refusing to register an FIR denies victims access to criminal justice.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the State argued that automatic registration of FIRs without preliminary verification exposes innocent citizens to harassment and reputational harm, so police should screen credibility before recording an FIR.
+
+[COURT_HOLDING]
+The Supreme Court held that registration of an FIR is mandatory under Section 154 CrPC if the information discloses commission of a cognizable offence, and no preliminary inquiry is permissible in such cases. A limited preliminary inquiry (time-bound, originally 7 days; note BNSS Section 173(3) now codifies up to 14 days with DSP permission for 3-to-7-year offences) is permissible only to ascertain whether a cognizable offence is disclosed in specific categories like matrimonial disputes, commercial offences, medical negligence, corruption, or abnormal delay.
+
+[FINAL_ORDER]
+Reference answered: Mandatory FIR registration rule affirmed with narrow exceptions and strict General Diary entry requirements.

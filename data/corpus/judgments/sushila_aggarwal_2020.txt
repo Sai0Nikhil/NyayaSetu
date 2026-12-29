@@ -1,0 +1,14 @@
+[FACTS]
+A five-judge Constitution Bench resolved conflicting Supreme Court rulings on whether anticipatory bail granted under Section 438 CrPC (now Section 482 BNSS 2023) must invariably be limited to a fixed duration.
+
+[COUNSEL_SUBMISSION_PETITIONER]
+Counsel submitted that limiting anticipatory bail until filing of the chargesheet forces accused persons who have already cooperated with investigation into custody upon cognizance, undermining personal liberty under Article 21.
+
+[COUNSEL_SUBMISSION_RESPONDENT]
+Counsel for the State argued under Salauddin (1996) that anticipatory bail is an extraordinary pre-arrest protection and should expire once regular bail jurisdiction is triggered on filing of the police report.
+
+[COURT_HOLDING]
+Overruling Salauddin, the Constitution Bench held that protection granted under Section 438 CrPC (now Section 482 BNSS) should not invariably be limited to a fixed period and should normally continue till the end of trial unless special/peculiar circumstances justify limiting its duration or fresh grounds arise for cancellation.
+
+[FINAL_ORDER]
+Reference answered in favour of continuing anticipatory bail protection unless specific reasons dictate otherwise.

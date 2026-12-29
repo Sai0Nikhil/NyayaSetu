@@ -1,0 +1,84 @@
+{
+  "act_name": "Indian Penal Code, 1860 / CrPC 1973 / Indian Evidence Act 1872 (Legacy Pre-1 July 2024)",
+  "short_code": "IPC/CrPC/IEA",
+  "code_era": "ipc_1860",
+  "sections": [
+    {
+      "number": "34",
+      "citation_ref": "Section 34 IPC 1860",
+      "bns_equivalent": "Section 3(5) BNS 2023",
+      "heading": "Acts done by several persons in furtherance of common intention",
+      "text": "When a criminal act is done by several persons in furtherance of the common intention of all, each of such persons is liable for that act in the same manner as if it were done by him alone. Applicable to offences committed prior to 1 July 2024."
+    },
+    {
+      "number": "300",
+      "citation_ref": "Section 300 IPC 1860",
+      "bns_equivalent": "Section 101 BNS 2023",
+      "heading": "Murder",
+      "text": "Defines murder via four clauses (intention to cause death; intention to cause injury known to be likely to cause death; intention to cause bodily injury sufficient in ordinary course of nature to cause death; knowledge of imminent danger) and five exceptions (grave and sudden provocation, exceeding right of private defence, public servant exceeding powers, sudden fight, consent). Applicable to offences before 1 July 2024."
+    },
+    {
+      "number": "302",
+      "citation_ref": "Section 302 IPC 1860",
+      "bns_equivalent": "Section 103(1) BNS 2023",
+      "heading": "Punishment for murder",
+      "text": "Whoever commits murder shall be punished with death, or imprisonment for life, and shall also be liable to fine. Applies to murders committed before 1 July 2024 under Article 20(1) and BNSS savings clause Section 531."
+    },
+    {
+      "number": "304",
+      "citation_ref": "Section 304 IPC 1860",
+      "bns_equivalent": "Section 105 BNS 2023",
+      "heading": "Punishment for culpable homicide not amounting to murder",
+      "text": "Punishes culpable homicide not amounting to murder (Part I: life or up to 10 years with intention; Part II: up to 10 years or fine with knowledge) for offences committed before 1 July 2024."
+    },
+    {
+      "number": "420",
+      "citation_ref": "Section 420 IPC 1860",
+      "bns_equivalent": "Section 318(4) BNS 2023",
+      "heading": "Cheating and dishonestly inducing delivery of property",
+      "text": "Whoever cheats and thereby dishonestly induces the person deceived to deliver any property to any person, or to make, alter or destroy the whole or any part of a valuable security, shall be punished with imprisonment up to seven years and fine. Applies to offences committed prior to 1 July 2024."
+    },
+    {
+      "number": "499",
+      "citation_ref": "Section 499 IPC 1860",
+      "bns_equivalent": "Section 356(1) BNS 2023",
+      "heading": "Defamation",
+      "text": "Defines criminal defamation by words, signs, or visible representations with ten exceptions, applicable to offences committed prior to 1 July 2024."
+    },
+    {
+      "number": "41",
+      "citation_ref": "Section 41 CrPC 1973",
+      "bns_equivalent": "Section 35 BNSS 2023",
+      "heading": "When police may arrest without warrant",
+      "text": "Mandates satisfaction of necessity criteria for offences punishable up to seven years and issuance of notice of appearance under Section 41A CrPC prior to 1 July 2024."
+    },
+    {
+      "number": "154",
+      "citation_ref": "Section 154 CrPC 1973",
+      "bns_equivalent": "Section 173 BNSS 2023",
+      "heading": "Information in cognizable cases (FIR)",
+      "text": "Requires mandatory registration of First Information Report upon disclosure of a cognizable offence (Lalita Kumari v. Govt. of UP, 2014)."
+    },
+    {
+      "number": "438",
+      "citation_ref": "Section 438 CrPC 1973",
+      "bns_equivalent": "Section 482 BNSS 2023",
+      "heading": "Direction for grant of bail to person apprehending arrest",
+      "text": "Empowers the High Court or Court of Session to grant pre-arrest anticipatory bail; duration is not invariably fixed to a short limit unless special circumstances warrant (Sushila Aggarwal, 2020)."
+    },
+    {
+      "number": "482",
+      "citation_ref": "Section 482 CrPC 1973",
+      "bns_equivalent": "Section 528 BNSS 2023",
+      "heading": "Saving of inherent powers of High Court",
+      "text": "Preserves inherent powers of the High Court to quash FIRs/proceedings to prevent abuse of process or secure ends of justice (State of Haryana v. Bhajan Lal, 1992)."
+    },
+    {
+      "number": "65B",
+      "citation_ref": "Section 65B Indian Evidence Act 1872",
+      "bns_equivalent": "Section 63 BSA 2023",
+      "heading": "Admissibility of electronic records",
+      "text": "Requires a Section 65B(4) certificate as a condition precedent for admissibility of secondary electronic evidence unless the original device itself is produced (Arjun Panditrao Khotkar, 2020)."
+    }
+  ]
+}
