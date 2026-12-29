@@ -32,44 +32,104 @@ const EXAMPLE_PROBLEMS = [
 export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [engine, setEngine] = useState<'nyayasetu' | 'gemini'>('nyayasetu');
   const [query, setQuery] = useState(EXAMPLE_PROBLEMS[0]);
+  const [voiceLang, setVoiceLang] = useState<'auto' | 'te' | 'hi' | 'en'>('auto');
+  const [ttsLang, setTtsLang] = useState<'en' | 'te' | 'hi'>('en');
   const [geminiKey, setGeminiKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [ttsStatus, setTtsStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
+  const audioUrlRef = useRef<string | null>(null);
+
+  const stopActiveSpeech = () => {
+    if (audioPlayerRef.current) {
+      audioPlayerRef.current.pause();
+      audioPlayerRef.current.src = '';
+      audioPlayerRef.current = null;
+    }
+    if (audioUrlRef.current) {
+      URL.revokeObjectURL(audioUrlRef.current);
+      audioUrlRef.current = null;
+    }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+    setLoadingTtsId(null);
+    setTtsStatus(null);
+  };
 
   useEffect(() => {
     return () => {
-      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
-        window.speechSynthesis.cancel();
-      }
+      stopActiveSpeech();
     };
   }, []);
 
-  const toggleReadAloud = (id: string, text: string) => {
+  const toggleReadAloud = async (id: string, text: string, overrideLang?: 'en' | 'te' | 'hi') => {
+    const activeLang = overrideLang || ttsLang;
+    if (speakingId === id || loadingTtsId === id) {
+      stopActiveSpeech();
+      return;
+    }
+    stopActiveSpeech();
+    setLoadingTtsId(id);
+
+    try {
+      const { blob, provider, translatedText } = await api.synthesizeTTS(text, activeLang, 'auto');
+      const url = URL.createObjectURL(blob);
+      audioUrlRef.current = url;
+      const audio = new Audio(url);
+      audioPlayerRef.current = audio;
+      setLoadingTtsId(null);
+      setSpeakingId(id);
+      const langLabel = activeLang === 'te' ? 'తెలుగు (Telugu)' : activeLang === 'hi' ? 'हिन्दी (Hindi)' : 'English (IN)';
+      const snippet = translatedText ? ` · "${translatedText.slice(0, 90)}${translatedText.length > 90 ? '…' : ''}"` : '';
+      setTtsStatus(`Reading in ${langLabel} via ${provider}${snippet}`);
+
+      audio.onended = () => {
+        setSpeakingId((cur) => (cur === id ? null : cur));
+        setTtsStatus(null);
+      };
+      audio.onerror = () => {
+        setSpeakingId((cur) => (cur === id ? null : cur));
+        setTtsStatus(null);
+      };
+      await audio.play();
+      return;
+    } catch {
+      // Fall back to browser SpeechSynthesis if backend TTS audio playback cannot start
+      setLoadingTtsId(null);
+    }
+
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
-      setError('Read Aloud is not supported in this browser.');
+      setError('Read Aloud audio could not be started in this browser.');
       return;
     }
     const synth = window.speechSynthesis;
-    if (speakingId === id) {
-      synth.cancel();
-      setSpeakingId(null);
-      return;
-    }
-    synth.cancel();
     const utter = new SpeechSynthesisUtterance(text);
     const voices = synth.getVoices();
-    const inVoice = voices.find((v) => v.lang.toLowerCase().startsWith('en-in')) || voices.find((v) => v.lang.toLowerCase().startsWith('en'));
-    if (inVoice) utter.voice = inVoice;
-    utter.lang = inVoice?.lang || 'en-IN';
+    const langPrefix = activeLang === 'te' ? 'te' : activeLang === 'hi' ? 'hi' : 'en-in';
+    const matchedVoice =
+      voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix)) ||
+      (activeLang === 'en' ? voices.find((v) => v.lang.toLowerCase().startsWith('en')) : undefined);
+    if (matchedVoice) utter.voice = matchedVoice;
+    utter.lang = matchedVoice?.lang || (activeLang === 'te' ? 'te-IN' : activeLang === 'hi' ? 'hi-IN' : 'en-IN');
     utter.rate = 0.98;
-    utter.onend = () => setSpeakingId((cur) => (cur === id ? null : cur));
-    utter.onerror = () => setSpeakingId((cur) => (cur === id ? null : cur));
+    utter.onend = () => {
+      setSpeakingId((cur) => (cur === id ? null : cur));
+      setTtsStatus(null);
+    };
+    utter.onerror = () => {
+      setSpeakingId((cur) => (cur === id ? null : cur));
+      setTtsStatus(null);
+    };
     setSpeakingId(id);
     synth.speak(utter);
   };
@@ -83,8 +143,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
     try {
       const res =
         engine === 'nyayasetu'
-          ? await api.searchNyayaSetu(query, 6)
-          : await api.searchGemini(query, geminiKey, 5);
+          ? await api.searchNyayaSetu(query, 6, voiceLang)
+          : await api.searchGemini(query, geminiKey, 5, voiceLang);
       setResult(res);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Search failed');
@@ -96,11 +156,14 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const sendAudioToBackend = async (blob: Blob, filename: string) => {
     setLoading(true);
     setError(null);
-    setVoiceStatus('Processing voice on backend & searching Indian court files...');
+    setVoiceStatus('Transcribing via SraVaani Trilingual AI (Te / Hi / En) & searching SC archive...');
     try {
-      const res = await api.searchVoice(blob, filename, engine, geminiKey, 6);
+      const res = await api.searchVoice(blob, filename, engine, geminiKey, 6, voiceLang);
       if (res.transcript) {
         setQuery(res.transcript);
+      }
+      if (res.detected_language === 'te' || res.detected_language === 'hi') {
+        setTtsLang(res.detected_language);
       }
       setResult(res);
       setVoiceStatus(null);
@@ -293,14 +356,55 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   }}
                 />
               </label>
+
+              <select
+                className="hud-lang-select"
+                aria-label="Voice Input Language (SraVaani)"
+                value={voiceLang}
+                onChange={(e) => setVoiceLang(e.target.value as 'auto' | 'te' | 'hi' | 'en')}
+                disabled={loading || recording}
+                title="Multilingual speech recognition language (SraVaani-Legal-IN-v3)"
+              >
+                <option value="auto">Voice: Auto (Te / Hi / En)</option>
+                <option value="te">Voice: తెలుగు (Telugu)</option>
+                <option value="hi">Voice: हिन्दी (Hindi)</option>
+                <option value="en">Voice: English (India)</option>
+              </select>
+            </div>
+
+            <div className="tts-lang-bar" role="group" aria-label="Read Aloud Language">
+              <span className="tts-lang-label">
+                <Volume2 size={14} /> Read Aloud:
+              </span>
+              {(
+                [
+                  { code: 'en', label: 'English' },
+                  { code: 'te', label: 'తెలుగు (Telugu)' },
+                  { code: 'hi', label: 'हिन्दी (Hindi)' },
+                ] as const
+              ).map((item) => (
+                <button
+                  key={item.code}
+                  type="button"
+                  className={`tts-lang-pill ${ttsLang === item.code ? 'active' : ''}`}
+                  onClick={() => {
+                    if (ttsLang !== item.code) {
+                      stopActiveSpeech();
+                      setTtsLang(item.code);
+                    }
+                  }}
+                >
+                  {item.label}
+                </button>
+              ))}
             </div>
 
             <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
               {recording
-                ? 'Listening... click Stop & Search to ingest on backend.'
+                ? 'Listening... click Stop & Search to transcribe with SraVaani Multilingual AI.'
                 : voiceStatus ||
                   (engine === 'nyayasetu'
-                    ? 'File Numbers, Judges, Lawyers, Years, Forwardings, Holdings & PDFs'
+                    ? 'Speak or type in తెలుగు, हिन्दी, or English — SraVaani GPU + 7,140 SC Files'
                     : 'Gemini parametric comparison')}
             </span>
           </div>
@@ -308,6 +412,14 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
       </div>
 
       {error && <div className="verification-thread unverified">{error}</div>}
+      {ttsStatus && (
+        <div className="verification-thread verified" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <span>{ttsStatus}</span>
+          <button type="button" className="btn-hud btn-gulmohar btn-read-aloud" onClick={stopActiveSpeech}>
+            <Square size={13} /> Stop Audio
+          </button>
+        </div>
+      )}
 
       {result && (
         <div className="tab-stage" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
@@ -336,7 +448,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   }
                 >
                   {speakingId === 'summary' ? <Square size={14} /> : <Volume2 size={14} />}
-                  {speakingId === 'summary' ? 'Stop Reading' : 'Read Aloud'}
+                  {loadingTtsId === 'summary'
+                    ? 'Synthesizing...'
+                    : speakingId === 'summary'
+                    ? 'Stop Reading'
+                    : ttsLang === 'te'
+                    ? 'Read Aloud (తెలుగు)'
+                    : ttsLang === 'hi'
+                    ? 'Read Aloud (हिन्दी)'
+                    : 'Read Aloud'}
                 </button>
               </div>
             </div>
@@ -385,7 +505,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   }
                 >
                   {speakingId === 'statutes-all' ? <Square size={14} /> : <Volume2 size={14} />}
-                  {speakingId === 'statutes-all' ? 'Stop Reading' : 'Read All Statutes'}
+                  {loadingTtsId === 'statutes-all'
+                    ? 'Synthesizing...'
+                    : speakingId === 'statutes-all'
+                    ? 'Stop Reading'
+                    : ttsLang === 'te'
+                    ? 'Read Statutes (తెలుగు)'
+                    : ttsLang === 'hi'
+                    ? 'Read Statutes (हिन्दी)'
+                    : 'Read All Statutes'}
                 </button>
               </div>
               <div className="statutes-grid" style={{ marginTop: 12 }}>
@@ -403,7 +531,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                             onClick={() => toggleReadAloud(stSpeakId, `${st.section}. ${st.title}. ${st.summary}`)}
                           >
                             {speakingId === stSpeakId ? <Square size={13} /> : <Volume2 size={13} />}
-                            {speakingId === stSpeakId ? 'Stop' : 'Read Aloud'}
+                            {loadingTtsId === stSpeakId
+                              ? '...'
+                              : speakingId === stSpeakId
+                              ? 'Stop'
+                              : ttsLang === 'te'
+                              ? 'తెలుగు'
+                              : ttsLang === 'hi'
+                              ? 'हिन्दी'
+                              : 'Read Aloud'}
                           </button>
                         </div>
                       </div>
@@ -425,7 +561,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 Court Case Dossiers &amp; Rulings ({result.cases.length})
               </h3>
               <span style={{ fontSize: '0.84rem', color: 'var(--muted)' }}>
-                Click Read Aloud or Download PDF / TXT on any NyayaSetu case.
+                Click Read Aloud ({ttsLang === 'te' ? 'తెలుగు' : ttsLang === 'hi' ? 'हिन्दी' : 'English'}) or Download PDF / TXT on any NyayaSetu case.
               </span>
             </div>
 
@@ -466,7 +602,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                       onClick={() => toggleReadAloud(caseSpeakId, caseSpeechText)}
                     >
                       {speakingId === caseSpeakId ? <Square size={14} /> : <Volume2 size={14} />}
-                      {speakingId === caseSpeakId ? 'Stop Reading' : 'Read Aloud'}
+                      {loadingTtsId === caseSpeakId
+                        ? 'Synthesizing...'
+                        : speakingId === caseSpeakId
+                        ? 'Stop Reading'
+                        : ttsLang === 'te'
+                        ? 'Read Aloud (తెలుగు)'
+                        : ttsLang === 'hi'
+                        ? 'Read Aloud (हिन्दी)'
+                        : 'Read Aloud'}
                     </button>
                     {c.download_pdf_url ? (
                       <a

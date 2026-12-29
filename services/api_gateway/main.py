@@ -127,6 +127,11 @@ async def proxy_corpus(request: Request, path: str) -> Response:
     return await _proxy(request, SERVICE_ROUTES["cases"], f"/corpus/{path}")
 
 
+@app.api_route("/api/voice/{path:path}", methods=["GET", "POST"])
+async def proxy_voice(request: Request, path: str) -> Response:
+    return await _proxy(request, SERVICE_ROUTES["voice"], f"/{path}")
+
+
 @app.api_route("/{path:path}", methods=["GET", "HEAD"])
 async def proxy_frontend(request: Request, path: str) -> Response:
     target = f"/{path}" if path else "/"

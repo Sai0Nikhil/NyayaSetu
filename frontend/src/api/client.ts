@@ -67,6 +67,8 @@ export interface CaseSearchResponse {
   notice: string | null;
   transcript?: string | null;
   asr_provider?: string | null;
+  detected_language?: string | null;
+  translated_query?: string | null;
 }
 
 export interface CorpusStatsResponse {
@@ -190,14 +192,14 @@ class ApiClient {
     return this.request<CorpusStatsResponse>('/corpus/stats');
   }
 
-  searchNyayaSetu(query: string, top_k = 6): Promise<CaseSearchResponse> {
+  searchNyayaSetu(query: string, top_k = 6, language = 'auto'): Promise<CaseSearchResponse> {
     return this.request<CaseSearchResponse>('/search/nyayasetu', {
       method: 'POST',
-      body: JSON.stringify({ query, top_k }),
+      body: JSON.stringify({ query, top_k, language }),
     });
   }
 
-  searchGemini(query: string, geminiApiKey?: string, top_k = 5): Promise<CaseSearchResponse> {
+  searchGemini(query: string, geminiApiKey?: string, top_k = 5, language = 'auto'): Promise<CaseSearchResponse> {
     const headers: Record<string, string> = {};
     if (geminiApiKey?.trim()) {
       headers['X-Gemini-Api-Key'] = geminiApiKey.trim();
@@ -205,7 +207,7 @@ class ApiClient {
     return this.request<CaseSearchResponse>('/search/gemini', {
       method: 'POST',
       headers,
-      body: JSON.stringify({ query, top_k }),
+      body: JSON.stringify({ query, top_k, language }),
     });
   }
 
@@ -215,11 +217,13 @@ class ApiClient {
     engine: 'nyayasetu' | 'gemini',
     geminiApiKey?: string,
     top_k = 6,
+    language = 'auto',
   ): Promise<CaseSearchResponse> {
     const form = new FormData();
     form.append('audio', audioBlob, filename);
     form.append('engine', engine);
     form.append('top_k', String(top_k));
+    form.append('language', language);
     const headers: Record<string, string> = {};
     if (geminiApiKey?.trim()) {
       headers['X-Gemini-Api-Key'] = geminiApiKey.trim();
@@ -229,6 +233,38 @@ class ApiClient {
       headers,
       body: form,
     });
+  }
+
+  async synthesizeTTS(
+    text: string,
+    language: 'te' | 'hi' | 'en',
+    tts_engine: 'auto' | 'mms' | 'neural' = 'auto',
+  ): Promise<{ blob: Blob; provider: string; translatedText: string | null }> {
+    const headers = new Headers({ 'Content-Type': 'application/json' });
+    if (this.accessToken) {
+      headers.set('Authorization', `Bearer ${this.accessToken}`);
+    }
+    const res = await fetch(`${API_BASE}/voice/tts`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ text: text.slice(0, 2400), language, tts_engine }),
+    });
+    if (!res.ok) {
+      throw new Error(`TTS failed (${res.status})`);
+    }
+    const blob = await res.blob();
+    const provider = res.headers.get('X-TTS-Provider') || 'tts';
+    const b64 = res.headers.get('X-Translated-Text-B64');
+    let translatedText: string | null = null;
+    if (b64) {
+      try {
+        const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+        translatedText = new TextDecoder('utf-8').decode(bytes);
+      } catch {
+        translatedText = null;
+      }
+    }
+    return { blob, provider, translatedText };
   }
 }
 

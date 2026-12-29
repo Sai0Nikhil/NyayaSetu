@@ -12,11 +12,11 @@ from pathlib import Path
 from typing import Literal, Optional, Protocol
 
 import httpx
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field
 
 from nyayasetu_shared.errors import register_json_error_handlers
-from nyayasetu_shared.legal_asr_norm import restore_legal_citations
+from nyayasetu_shared.indic_bridge import clean_multilingual_spoken_query, detect_script_language
 from nyayasetu_shared.llm_router import LLMFallbackRouter, MediaBlob
 
 logger = logging.getLogger("nyayasetu.audio_worker")
@@ -139,13 +139,13 @@ class FasterWhisperASRProvider:
                             text=txt,
                         )
                     )
-            full_text = restore_legal_citations(" ".join(texts).strip())
+            full_text = clean_multilingual_spoken_query(" ".join(texts).strip())
             duration = float(getattr(info, "duration", 0.0) or duration)
             word_count = len(full_text.split())
             wpm = round((word_count / duration) * 60.0, 1) if duration > 0 else 0.0
             return TranscriptionResult(
                 transcript=full_text,
-                language=str(getattr(info, "language", language) or language),
+                language=str(getattr(info, "language", language) or detect_script_language(full_text)),
                 duration_sec=round(duration, 2),
                 words_per_minute=wpm,
                 segments=segments,
@@ -240,7 +240,8 @@ class SraVaaniASRProvider:
             model = self._load_local_nemo(ckpt_path)
             out = model.transcribe([str(wav_path)], batch_size=1, verbose=False)
             raw_txt = (getattr(out[0], "text", str(out[0])) if out else "").strip()
-            final_txt = restore_legal_citations(raw_txt)
+            final_txt = clean_multilingual_spoken_query(raw_txt)
+            detected_lang = detect_script_language(final_txt)
             wpm = round((len(final_txt.split()) / duration) * 60.0, 1) if duration > 0 else 0.0
             segments = (
                 [
@@ -257,7 +258,7 @@ class SraVaaniASRProvider:
             )
             return TranscriptionResult(
                 transcript=final_txt,
-                language=language or "en",
+                language=detected_lang if language in ("auto", "") else language,
                 duration_sec=round(duration, 2),
                 words_per_minute=wpm,
                 segments=segments,
@@ -270,15 +271,15 @@ class SraVaaniASRProvider:
     ) -> TranscriptionResult:
         service_url = os.getenv("SRAVANI_SERVICE_URL", "").strip()
         if service_url:
-            async with httpx.AsyncClient(timeout=60.0) as client:
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 resp = await client.post(
                     f"{service_url.rstrip('/')}/transcribe",
                     files={"file": (filename or "audio.wav", audio_bytes, mime_type or "audio/wav")},
-                    data={"language": language or "en", "restore_citations": "true"},
+                    data={"language": language or "auto", "restore_citations": "true"},
                 )
                 resp.raise_for_status()
                 payload = resp.json()
-                payload["transcript"] = restore_legal_citations(payload.get("transcript", ""))
+                payload["transcript"] = clean_multilingual_spoken_query(payload.get("transcript", ""))
                 return TranscriptionResult(**payload)
 
         ckpt_path = os.getenv("SRAVANI_MODEL_PATH", self.checkpoint_path)
@@ -296,25 +297,39 @@ class SraVaaniASRProvider:
             ) from exc
 
 
-app = FastAPI(title="NyayaSetu Audio-Viva Worker", version="0.1.0")
+class TTSRequest(BaseModel):
+    text: str = Field(..., min_length=1, max_length=2500)
+    language: Literal["te", "hi", "en"] = "te"
+    tts_engine: Literal["auto", "mms", "neural"] = "auto"
+
+
+app = FastAPI(title="NyayaSetu Audio-Viva Worker", version="0.2.0")
 register_json_error_handlers(app)
 
 _router = LLMFallbackRouter()
 _providers: dict[str, ASRProvider] = {
+    "iisc_sravani": SraVaaniASRProvider(),
     "faster_whisper": FasterWhisperASRProvider(),
     "gemini_audio": GeminiAudioASRProvider(_router),
-    "iisc_sravani": SraVaaniASRProvider(),
 }
 
 
 @app.get("/health")
 async def health() -> dict[str, str | bool]:
     ckpt_path = os.getenv("SRAVANI_MODEL_PATH", "/models/sravani_trilingual_v3/SraVaani-Legal-IN-v3.nemo")
-    sravani_ready = bool(os.getenv("SRAVANI_SERVICE_URL", "").strip()) or Path(ckpt_path).exists()
+    service_url = os.getenv("SRAVANI_SERVICE_URL", "").strip()
+    sravani_ready = Path(ckpt_path).exists()
+    if service_url:
+        try:
+            async with httpx.AsyncClient(timeout=2.0) as client:
+                r = await client.get(f"{service_url.rstrip('/')}/health")
+                sravani_ready = r.status_code == 200 and r.json().get("status") == "ok"
+        except Exception:
+            sravani_ready = False
     return {
         "status": "ok",
         "service": "audio-viva-worker",
-        "default_asr": os.getenv("ASR_PROVIDER", "faster_whisper"),
+        "default_asr": os.getenv("ASR_PROVIDER", "iisc_sravani"),
         "sravani_configured": sravani_ready,
     }
 
@@ -322,7 +337,7 @@ async def health() -> dict[str, str | bool]:
 @app.post("/transcribe", response_model=TranscriptionResult)
 async def transcribe_audio(
     file: UploadFile = File(...),
-    language: str = Form(default="en"),
+    language: str = Form(default="auto"),
     preferred_provider: Optional[Literal["auto", "faster_whisper", "gemini_audio", "iisc_sravani"]] = Form(
         default="auto"
     ),
@@ -332,12 +347,12 @@ async def transcribe_audio(
         raise HTTPException(status_code=400, detail="Uploaded audio file is empty.")
 
     strict_privacy = os.getenv("STRICT_LOCAL_PRIVACY", "false").lower() == "true"
-    default_primary = os.getenv("ASR_PROVIDER", "faster_whisper")
+    default_primary = os.getenv("ASR_PROVIDER", "iisc_sravani")
 
     if preferred_provider and preferred_provider != "auto":
         order = [preferred_provider]
     else:
-        order = [default_primary, "faster_whisper"]
+        order = [default_primary, "iisc_sravani", "faster_whisper"]
         if not strict_privacy:
             order.append("gemini_audio")
 
@@ -364,4 +379,34 @@ async def transcribe_audio(
     raise HTTPException(
         status_code=503,
         detail="All ASR providers failed: " + " | ".join(errors),
+    )
+
+
+@app.post("/tts")
+async def synthesize_speech(body: TTSRequest) -> Response:
+    """Synthesize Telugu, Hindi, or Indian English Read-Aloud speech via Indic TTS bridge."""
+    service_url = os.getenv("SRAVANI_SERVICE_URL", "http://host.docker.internal:8010").strip()
+    if not service_url:
+        raise HTTPException(status_code=503, detail="SRAVANI_SERVICE_URL not configured for backend TTS.")
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            resp = await client.post(
+                f"{service_url.rstrip('/')}/tts",
+                json=body.model_dump(),
+            )
+    except Exception as exc:
+        raise HTTPException(status_code=503, detail=f"Indic TTS bridge unreachable: {exc}") from exc
+
+    if resp.status_code != 200:
+        raise HTTPException(status_code=resp.status_code, detail=resp.text)
+
+    headers = {
+        k: v
+        for k, v in resp.headers.items()
+        if k.lower() in ("x-tts-provider", "x-tts-language", "x-translated-text-b64")
+    }
+    return Response(
+        content=resp.content,
+        media_type=resp.headers.get("content-type", "audio/wav"),
+        headers=headers,
     )

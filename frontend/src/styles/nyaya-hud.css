@@ -1437,3 +1437,62 @@ code {
   color: #43524d;
 }
 
+/* Multilingual Voice Selector & Telugu/Hindi/English Read Aloud Controls */
+.hud-lang-select {
+  appearance: none;
+  border: 1px solid #cdd3c5;
+  background: #ffffff;
+  color: #16352f;
+  border-radius: 10px;
+  padding: 8px 12px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  cursor: pointer;
+  max-width: 100%;
+}
+
+.hud-lang-select:focus {
+  outline: 2px solid #fdb72e;
+  border-color: #16352f;
+}
+
+.tts-lang-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.tts-lang-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #16352f;
+  margin-right: 2px;
+}
+
+.tts-lang-pill {
+  border: 1px solid #cdd3c5;
+  background: #ffffff;
+  color: #243832;
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.tts-lang-pill:hover {
+  border-color: #16352f;
+  background: #f0f4ee;
+}
+
+.tts-lang-pill.active {
+  background: #16352f;
+  border-color: #16352f;
+  color: #f8f5eb;
+}
+

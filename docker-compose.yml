@@ -44,7 +44,8 @@ services:
         required: false
     environment:
       - FASTER_WHISPER_MODEL_PATH=/app/whisper_small_ct2
-      - ASR_PROVIDER=faster_whisper
+      - ASR_PROVIDER=iisc_sravani
+      - SRAVANI_SERVICE_URL=http://host.docker.internal:8010
     extra_hosts:
       - "host.docker.internal:host-gateway"
     networks:

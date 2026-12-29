@@ -19,6 +19,11 @@ from fastembed import TextEmbedding
 
 from nyayasetu_shared.auth import CurrentUser, get_current_user
 from nyayasetu_shared.errors import register_json_error_handlers
+from nyayasetu_shared.indic_bridge import (
+    clean_multilingual_spoken_query,
+    detect_script_language,
+    translate_legal_text,
+)
 from nyayasetu_shared.legal_asr_norm import restore_legal_citations
 from nyayasetu_shared.schemas import (
     CaseSearchRequest,
@@ -466,12 +471,33 @@ async def corpus_stats() -> CorpusStatsResponse:
     )
 
 
+def _prepare_multilingual_search(raw_query: str, language_hint: str = "auto") -> tuple[str, str, str | None]:
+    """Detect Telugu/Hindi text and bridge it to English for 7,140 SC cases & Bare Acts search."""
+    cleaned = clean_multilingual_spoken_query(raw_query)
+    detected = detect_script_language(cleaned)
+    if detected == "en" and language_hint in ("te", "hi") and not cleaned.isascii():
+        detected = language_hint
+    if detected in ("te", "hi"):
+        translated = translate_legal_text(cleaned, target_lang="en", source_lang=detected)
+        return translated or cleaned, detected, translated
+    return cleaned, "en", None
+
+
 @app.post("/search/nyayasetu", response_model=CaseSearchResponse)
 async def search_nyayasetu_endpoint(
     body: CaseSearchRequest,
     _user: CurrentUser = Depends(get_current_user),
 ) -> CaseSearchResponse:
-    return search_local_nyayasetu(body.query, body.top_k)
+    search_q, detected_lang, translated_q = _prepare_multilingual_search(body.query, body.language)
+    res = search_local_nyayasetu(search_q, body.top_k)
+    res.query = body.query
+    res.detected_language = detected_lang
+    res.translated_query = translated_q
+    if translated_q and detected_lang in ("te", "hi"):
+        lang_name = "Telugu" if detected_lang == "te" else "Hindi"
+        bridge_note = f'Multilingual {lang_name} query -> Search focus: "{translated_q}"'
+        res.notice = f"{bridge_note} · {res.notice}" if res.notice else bridge_note
+    return res
 
 
 @app.post("/search/gemini", response_model=CaseSearchResponse)
@@ -487,7 +513,9 @@ async def search_gemini_endpoint(
             detail="GEMINI_API_KEY is not configured on the server. Paste a Gemini API key in Gemini mode or set GEMINI_API_KEY in .env.",
         )
     try:
-        return _search_gemini_cloud(body.query, body.top_k, key)
+        res = _search_gemini_cloud(body.query, body.top_k, key)
+        res.detected_language = detect_script_language(body.query)
+        return res
     except HTTPException:
         raise
     except Exception as exc:
@@ -495,25 +523,22 @@ async def search_gemini_endpoint(
 
 
 def _clean_spoken_legal_query(raw_text: str) -> str:
-    """Normalize ASR output on the backend: restore Indian citations and trim conversational fillers."""
-    cleaned = restore_legal_citations((raw_text or "").strip())
-    cleaned = re.sub(r"\b(?:uh+|um+|er+|ah+)\b", "", cleaned, flags=re.I)
-    cleaned = re.sub(
-        r"^(?:hey|hi|hello)?\s*(?:nyaya\s*setu|nyayasetu)?\s*(?:please|kindly)?\s*(?:tell me|can you|could you|find cases for|i want to know about)?\s*[,:-]*\s*",
-        "",
-        cleaned,
-        flags=re.I,
-    )
-    return re.sub(r"\s+", " ", cleaned).strip()
+    """Normalize ASR output on the backend while preserving Telugu/Hindi Unicode scripts."""
+    return clean_multilingual_spoken_query(raw_text)
 
 
-async def _transcribe_via_voice_worker(audio_bytes: bytes, filename: str, content_type: str) -> tuple[str, str]:
+async def _transcribe_via_voice_worker(
+    audio_bytes: bytes,
+    filename: str,
+    content_type: str,
+    language: str = "auto",
+) -> tuple[str, str, str]:
     voice_url = os.getenv("VOICE_WORKER_URL", "http://voice-worker:8006").rstrip("/")
     async with httpx.AsyncClient(timeout=90.0) as client:
         resp = await client.post(
             f"{voice_url}/transcribe",
             files={"file": (filename or "voice.webm", audio_bytes, content_type or "audio/webm")},
-            data={"language": "auto", "preferred_provider": "auto"},
+            data={"language": language or "auto", "preferred_provider": "auto"},
         )
     if resp.status_code != 200:
         detail = resp.text
@@ -523,7 +548,10 @@ async def _transcribe_via_voice_worker(audio_bytes: bytes, filename: str, conten
             pass
         raise HTTPException(status_code=502, detail=f"Backend voice transcription failed: {detail}")
     payload = resp.json()
-    return str(payload.get("transcript") or ""), str(payload.get("provider") or "faster_whisper")
+    transcript = str(payload.get("transcript") or "")
+    provider = str(payload.get("provider") or "iisc_sravani")
+    detected_lang = str(payload.get("language") or detect_script_language(transcript) or "en")
+    return transcript, provider, detected_lang
 
 
 @app.post("/search/voice", response_model=CaseSearchResponse)
@@ -531,25 +559,35 @@ async def search_by_voice(
     audio: UploadFile = File(...),
     engine: str = Form(default="nyayasetu"),
     top_k: int = Form(default=6),
+    language: str = Form(default="auto"),
     _user: CurrentUser = Depends(get_current_user),
     x_gemini_api_key: Optional[str] = Header(default=None),
 ) -> CaseSearchResponse:
-    """Backend voice-to-dossier pipeline: Audio -> Voice Worker ASR -> Legal Normalization -> NyayaSetu AI or Gemini."""
+    """Backend voice-to-dossier pipeline: Audio -> SraVaani Multilingual ASR (te/hi/en) -> Legal Bridge -> Case Search."""
     audio_bytes = await audio.read()
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Recorded audio is empty.")
 
-    raw_transcript, provider = await _transcribe_via_voice_worker(
+    asr_res = await _transcribe_via_voice_worker(
         audio_bytes,
         audio.filename or "voice_query.webm",
         audio.content_type or "audio/webm",
+        language=language,
     )
+    if len(asr_res) == 3:
+        raw_transcript, provider, worker_lang = asr_res
+    else:
+        raw_transcript, provider = asr_res  # type: ignore[misc]
+        worker_lang = detect_script_language(raw_transcript)
+
     clean_query = _clean_spoken_legal_query(raw_transcript)
-    if len(clean_query) < 3:
+    if len(clean_query) < 2:
         raise HTTPException(
             status_code=422,
             detail="No clear spoken legal question was detected in the recording. Please speak clearly and try again.",
         )
+
+    search_query, detected_lang, translated_q = _prepare_multilingual_search(clean_query, worker_lang)
 
     k = max(1, min(int(top_k), 15))
     if engine == "gemini":
@@ -561,11 +599,16 @@ async def search_by_voice(
             )
         result = _search_gemini_cloud(clean_query, k, key)
     else:
-        result = search_local_nyayasetu(clean_query, k)
+        result = search_local_nyayasetu(search_query, k)
 
+    result.query = clean_query
     result.transcript = clean_query
     result.asr_provider = provider
-    voice_note = f'Backend voice pipeline ({provider}) -> "{clean_query}"'
+    result.detected_language = detected_lang
+    result.translated_query = translated_q
+    lang_tag = f" · {detected_lang.upper()}" if detected_lang else ""
+    bridge_bit = f' · English match: "{translated_q}"' if translated_q else ""
+    voice_note = f'Backend voice pipeline ({provider}{lang_tag}) -> "{clean_query}"{bridge_bit}'
     result.notice = f"{voice_note} · {result.notice}" if result.notice else voice_note
     return result
 

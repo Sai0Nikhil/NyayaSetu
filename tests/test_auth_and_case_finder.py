@@ -278,4 +278,25 @@ def test_nyayasetu_local_search_gemini_guard_and_pdf_txt_download(tmp_path):
             assert len(vjson["cases"]) >= 1
             assert vjson["cases"][0]["file_number"] == "Criminal Appeal No. 1277 of 2014"
 
+        # Multilingual Telugu voice search preserves Telugu transcript & bridges query via offline/indic bridge
+        async def _fake_te_asr(*_args, **_kwargs):
+            return ("పోలీసులు నోటీసు లేకుండా అరెస్టు చేశారు", "iisc_sravani", "te")
+
+        with patch("services.case_engine.main._transcribe_via_voice_worker", side_effect=_fake_te_asr):
+            with patch("nyayasetu_shared.indic_bridge.translate_legal_text", return_value="police arrest without notice"):
+                with patch("services.case_engine.main.translate_legal_text", return_value="police arrest without notice"):
+                    te_res = client.post(
+                        "/search/voice",
+                        headers={"Authorization": f"Bearer {tok}"},
+                        files={"audio": ("te.wav", b"dummy-audio-bytes", "audio/wav")},
+                        data={"engine": "nyayasetu", "top_k": "3", "language": "te"},
+                    )
+                    assert te_res.status_code == 200, te_res.text
+                    te_json = te_res.json()
+                    assert te_json["asr_provider"] == "iisc_sravani"
+                    assert te_json["detected_language"] == "te"
+                    assert "పోలీసులు" in te_json["transcript"]
+                    assert te_json["translated_query"] == "police arrest without notice"
+                    assert len(te_json["cases"]) >= 1
+
     ce_main.store.close()

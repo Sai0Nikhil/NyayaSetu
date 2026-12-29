@@ -56,8 +56,9 @@ class TokenPair(BaseModel):
 
 
 class CaseSearchRequest(BaseModel):
-    query: str = Field(..., min_length=3, max_length=4000)
+    query: str = Field(..., min_length=2, max_length=4000)
     top_k: int = Field(default=6, ge=1, le=15)
+    language: str = Field(default="auto", max_length=16)
 
 
 class StatuteMatch(BaseModel):
@@ -114,6 +115,8 @@ class CaseSearchResponse(BaseModel):
     notice: Optional[str] = None
     transcript: Optional[str] = None
     asr_provider: Optional[str] = None
+    detected_language: Optional[str] = None
+    translated_query: Optional[str] = None
 
 
 class CorpusStatsResponse(BaseModel):
