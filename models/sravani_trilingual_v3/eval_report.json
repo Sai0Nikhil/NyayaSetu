@@ -1,0 +1,1167 @@
+{
+  "model_architecture": "IISc SraVaani-1.0 Trilingual Legal Adaptation Stage-2 (v3, layers 13..16)",
+  "hardware": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "trainable_params_m": 116.71,
+  "total_opt_steps": 480,
+  "train_seconds": 1859.5,
+  "peak_vram_mib": 4651.1,
+  "best_val_wer": 0.1762,
+  "val_logs": [
+    {
+      "step": 158,
+      "epoch": 0,
+      "val_wer": 0.1836,
+      "val_wer_ctc": 0.1999
+    },
+    {
+      "step": 237,
+      "epoch": 0,
+      "val_wer": 0.1811,
+      "val_wer_ctc": 0.1989
+    },
+    {
+      "step": 316,
+      "epoch": 0,
+      "val_wer": 0.1786,
+      "val_wer_ctc": 0.1956
+    },
+    {
+      "step": 396,
+      "epoch": 1,
+      "val_wer": 0.1767,
+      "val_wer_ctc": 0.1947
+    },
+    {
+      "step": 475,
+      "epoch": 1,
+      "val_wer": 0.1762,
+      "val_wer_ctc": 0.1955
+    }
+  ],
+  "base_sravani": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.4007,
+        "cer": 0.2516,
+        "exact_acc": 0.0388
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.4261,
+        "cer": 0.254,
+        "exact_acc": 0.0097
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.3025,
+        "cer": 0.1883,
+        "exact_acc": 0.064,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.3278,
+        "cer": 0.1922,
+        "exact_acc": 0.052,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.0864,
+        "cer": 0.0275,
+        "exact_acc": 0.2303
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0902,
+        "cer": 0.0292,
+        "exact_acc": 0.1798
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.1913,
+        "cer": 0.0479,
+        "exact_acc": 0.1514
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.201,
+        "cer": 0.0499,
+        "exact_acc": 0.1514
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.2632,
+        "cer": 0.0738,
+        "exact_acc": 0.5
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.2732,
+        "cer": 0.0764,
+        "exact_acc": 0.4933
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.1395,
+        "cer": 0.0327,
+        "exact_acc": 0.0556,
+        "raw_legal_entity_recall": 0.4694,
+        "raw_legal_entity_hits": "23/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.1601,
+        "cer": 0.0386,
+        "exact_acc": 0.0278,
+        "raw_legal_entity_recall": 0.4694,
+        "raw_legal_entity_hits": "23/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0225,
+        "cer": 0.0113,
+        "exact_acc": 0.8889
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0337,
+        "cer": 0.0158,
+        "exact_acc": 0.7778
+      }
+    }
+  },
+  "v2_trilingual_real": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.3217,
+        "cer": 0.1967,
+        "exact_acc": 0.068
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.3684,
+        "cer": 0.2114,
+        "exact_acc": 0.0485
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.2385,
+        "cer": 0.1459,
+        "exact_acc": 0.152,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.2766,
+        "cer": 0.1558,
+        "exact_acc": 0.1,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.0798,
+        "cer": 0.0266,
+        "exact_acc": 0.2461
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0824,
+        "cer": 0.0275,
+        "exact_acc": 0.2114
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.192,
+        "cer": 0.0482,
+        "exact_acc": 0.16
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.2001,
+        "cer": 0.0506,
+        "exact_acc": 0.1429
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.1232,
+        "cer": 0.0349,
+        "exact_acc": 0.72
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.1467,
+        "cer": 0.042,
+        "exact_acc": 0.6833
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.0985,
+        "cer": 0.027,
+        "exact_acc": 0.1944,
+        "raw_legal_entity_recall": 0.6122,
+        "raw_legal_entity_hits": "30/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.145,
+        "cer": 0.0331,
+        "exact_acc": 0.0278,
+        "raw_legal_entity_recall": 0.5102,
+        "raw_legal_entity_hits": "25/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0449,
+        "cer": 0.0113,
+        "exact_acc": 0.7778
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0337,
+        "cer": 0.009,
+        "exact_acc": 0.7778
+      }
+    }
+  },
+  "v3_stage2_deep": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.3158,
+        "cer": 0.1939,
+        "exact_acc": 0.0874
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.3523,
+        "cer": 0.2055,
+        "exact_acc": 0.0874
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.2296,
+        "cer": 0.1391,
+        "exact_acc": 0.144,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.2599,
+        "cer": 0.142,
+        "exact_acc": 0.124,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.078,
+        "cer": 0.0269,
+        "exact_acc": 0.2713
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0819,
+        "cer": 0.0272,
+        "exact_acc": 0.2177
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.1884,
+        "cer": 0.0469,
+        "exact_acc": 0.1543
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.1999,
+        "cer": 0.0505,
+        "exact_acc": 0.1371
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.0941,
+        "cer": 0.0259,
+        "exact_acc": 0.7633
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.1142,
+        "cer": 0.0311,
+        "exact_acc": 0.74
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.0971,
+        "cer": 0.0296,
+        "exact_acc": 0.1944,
+        "raw_legal_entity_recall": 0.6327,
+        "raw_legal_entity_hits": "31/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.1354,
+        "cer": 0.0331,
+        "exact_acc": 0.0556,
+        "raw_legal_entity_recall": 0.5306,
+        "raw_legal_entity_hits": "26/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0449,
+        "cer": 0.0113,
+        "exact_acc": 0.7778
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0337,
+        "cer": 0.0113,
+        "exact_acc": 0.7778
+      }
+    }
+  },
+  "v3_beam4": {
+    "sc_gold": {
+      "n": 103,
+      "beam_size": 4,
+      "wer": 0.3031,
+      "cer": 0.1893,
+      "exact_acc": 0.0971
+    },
+    "bns_heldout": {
+      "n": 36,
+      "beam_size": 4,
+      "wer": 0.0971,
+      "cer": 0.0305,
+      "exact_acc": 0.1667
+    }
+  },
+  "sample_predictions_v3": {
+    "sc_gold": [
+      {
+        "ref": "justice jeremy johnson for visiting the supreme court",
+        "rnnt_hyp": "that s a germany johnson for visiting the supreviction",
+        "restored": "that s a germany johnson for visiting the supreviction"
+      },
+      {
+        "ref": "so on behalf of the members of the bar and all my colleagues i have pleasure in welcoming them to our court",
+        "rnnt_hyp": "so only how for the members of the bar and on my college were pleasure and welcoming them to",
+        "restored": "so only how for the members of the bar and on my college were pleasure and welcoming them to"
+      },
+      {
+        "ref": "we welcome your lordships and your ladyship",
+        "rnnt_hyp": "we welcome your lordships and your lenerships",
+        "restored": "we welcome your lordships and your lenerships"
+      },
+      {
+        "ref": "this is an application which has been moved by the election commission of india my lord",
+        "rnnt_hyp": "this is an application which has been moved by the election commission of india production",
+        "restored": "this is an application which has been moved by the election commission of india production"
+      },
+      {
+        "ref": "this for a minor modification",
+        "rnnt_hyp": "this for a minor modification",
+        "restored": "this for a minor modification"
+      },
+      {
+        "ref": "my lords had directed the data which was submitted before this honourable court by two orders in the sealed envelope",
+        "rnnt_hyp": "had directed the data which was submitted before this honourable court by two orders in the seal",
+        "restored": "had directed the data which was submitted before this honourable court by two orders in the seal"
+      }
+    ],
+    "sc_disjoint": [
+      {
+        "ref": "justice jeremy johnson for visiting the supreme court",
+        "rnnt_hyp": "that s a germany johnson for visiting the supreviction",
+        "restored": "that s a germany johnson for visiting the supreviction"
+      },
+      {
+        "ref": "so on behalf of the members of the bar and all my colleagues i have pleasure in welcoming them to our court",
+        "rnnt_hyp": "so we have to the members of the bar and on my college were pleasure and welcome then to hand court",
+        "restored": "so we have to the members of the bar and on my college were pleasure and welcome then to hand court"
+      },
+      {
+        "ref": "we welcome your lordships and your ladyship",
+        "rnnt_hyp": "we welcome your lordships and your lenerships",
+        "restored": "we welcome your lordships and your lenerships"
+      },
+      {
+        "ref": "this is an application which has been moved by the election commission of india my lord",
+        "rnnt_hyp": "this is an application which has been moved by the election commission of india production",
+        "restored": "this is an application which has been moved by the election commission of india production"
+      },
+      {
+        "ref": "this for a minor modification",
+        "rnnt_hyp": "this for a minor modification",
+        "restored": "this for a minor modification"
+      },
+      {
+        "ref": "my lords had directed the data which was submitted before this honourable court by two orders in the sealed envelope",
+        "rnnt_hyp": "had directed the data which was submitted before this honourable court by two orders in the seal",
+        "restored": "had directed the data which was submitted before this honourable court by two orders in the seal"
+      }
+    ],
+    "hi_fleurs": [
+      {
+        "ref": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+        "rnnt_hyp": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+        "restored": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है"
+      },
+      {
+        "ref": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+        "rnnt_hyp": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+        "restored": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया"
+      },
+      {
+        "ref": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है",
+        "rnnt_hyp": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुंआ दिखाया गया है",
+        "restored": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुंआ दिखाया गया है"
+      },
+      {
+        "ref": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी",
+        "rnnt_hyp": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी",
+        "restored": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी"
+      },
+      {
+        "ref": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं",
+        "rnnt_hyp": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है",
+        "restored": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है"
+      },
+      {
+        "ref": "प्राचीनकाल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है",
+        "rnnt_hyp": "प्राचीन काल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है",
+        "restored": "प्राचीन काल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है"
+      }
+    ],
+    "te_fleurs": [
+      {
+        "ref": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రిసార్ట్ స్ అని పిలుస్తారు",
+        "rnnt_hyp": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రెసార్ట్స్ అని పిలుస్తారు",
+        "restored": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రెసార్ట్స్ అని పిలుస్తారు"
+      },
+      {
+        "ref": "కొన్ని క్రియలు ఆబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "rnnt_hyp": "కొన్ని క్రియలు అబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "restored": "కొన్ని క్రియలు అబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం"
+      },
+      {
+        "ref": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "rnnt_hyp": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "restored": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది"
+      },
+      {
+        "ref": "ఈ దృశ్యాలు పిరమిడ్లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి",
+        "rnnt_hyp": "ఈ దృశ్యాలు పిరమిడ్ లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి",
+        "restored": "ఈ దృశ్యాలు పిరమిడ్ లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి"
+      },
+      {
+        "ref": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "rnnt_hyp": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్ లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "restored": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్ లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది"
+      },
+      {
+        "ref": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "rnnt_hyp": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "restored": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి"
+      }
+    ],
+    "te_local_ctrl": [
+      {
+        "ref": "సింహరాశికి సూర్యుడు అధిపతి",
+        "rnnt_hyp": "సింహరాశికి సూర్యుడు అధిపతి",
+        "restored": "సింహరాశికి సూర్యుడు అధిపతి"
+      },
+      {
+        "ref": "ప్రభుత్వ పరిశీలనలో ఉంది",
+        "rnnt_hyp": "ప్రభుత్వం పరిశీలనలో ఉంది",
+        "restored": "ప్రభుత్వం పరిశీలనలో ఉంది"
+      },
+      {
+        "ref": "మీ ఖర్చు ఎంటి",
+        "rnnt_hyp": "మీ ఖర్చు ఏంటి",
+        "restored": "మీ ఖర్చు ఏంటి"
+      },
+      {
+        "ref": "ఈమె బొత్తిగా అమాయకురాలు",
+        "rnnt_hyp": "ఆమె భక్తుగా అమాయకురాలు",
+        "restored": "ఆమె భక్తుగా అమాయకురాలు"
+      },
+      {
+        "ref": "మధ్యాహ్న భోజనం లాంటిదే",
+        "rnnt_hyp": "మధ్యాహ్న భోజనం లాంటిదే",
+        "restored": "మధ్యాహ్న భోజనం లాంటిదే"
+      },
+      {
+        "ref": "సున్నా ఒకటి రెండు",
+        "rnnt_hyp": "సున్నా ఒకటి రెండు",
+        "restored": "సున్నా ఒకటి రెండు"
+      }
+    ],
+    "bns_heldout": [
+      {
+        "ref": "my lord the impugned detention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+        "rnnt_hyp": "my lord the impugned attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+        "restored": "my lord the impugned attention order violates Article 21 and Article 22 because grounds of arrest were never supplied in writing"
+      },
+      {
+        "ref": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+        "rnnt_hyp": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+        "restored": "in Justice K.S. Puttaswamy versus union of india informational privacy was anchored in human dignity under Article 21 of the Constitution of India"
+      },
+      {
+        "ref": "under section sixty three of the bharatiya sakshya adhiniyam electronic whatsapp transcripts without a valid certificate are inadmissible under arjun panditrao",
+        "rnnt_hyp": "under section sixty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under arjun pandit rao",
+        "restored": "under Section 63 BSA of the Bharatiya Sakshya Adhiniyam (BSA) electronic whatsapp transcripts without a valid certificate are inadmissible under Arjun Panditrao"
+      },
+      {
+        "ref": "your lordship kesavananda bharati versus state of kerala bars parliament from abrogating judicial review through any constitutional amendment",
+        "rnnt_hyp": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+        "restored": "your lordship Kesavananda Bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment"
+      },
+      {
+        "ref": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+        "rnnt_hyp": "following lalitha kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once acognizable offence was disclosed under section one hundred seventy three bnss",
+        "restored": "following Lalita Kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once acognizable offence was disclosed under Section 1 hundred seventy three BNSS"
+      },
+      {
+        "ref": "under section four eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila aggarwal",
+        "rnnt_hyp": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal",
+        "restored": "under Section 482 BNSS of the Bharatiya Nagarik Suraksha Sanhita (BNSS) the High Court may grant anticipatory bail following Sushila Aggarwal"
+      }
+    ],
+    "en_real_drift": [
+      {
+        "ref": "but how do i believe that bullock has evil intentions asked lion",
+        "rnnt_hyp": "but how do i believe that bullock has evil intentions asked lion",
+        "restored": "but how do i believe that bullock has evil intentions asked lion"
+      },
+      {
+        "ref": "your face was the personification of duplicity",
+        "rnnt_hyp": "your face was the personification of duplicity",
+        "restored": "your face was the personification of duplicity"
+      },
+      {
+        "ref": "tongue of goddess kali",
+        "rnnt_hyp": "tongue of goddess kali",
+        "restored": "tongue of goddess kali"
+      },
+      {
+        "ref": "weigh down on minas breast in his bleak place",
+        "rnnt_hyp": "weighed down on minas breast in his blick place",
+        "restored": "weighed down on minas breast in his blick place"
+      },
+      {
+        "ref": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns",
+        "rnnt_hyp": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns",
+        "restored": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns"
+      },
+      {
+        "ref": "the very idea of it was preposterous",
+        "rnnt_hyp": "the very idea of it was pre posterous",
+        "restored": "the very idea of it was pre posterous"
+      }
+    ]
+  },
+  "full_sc_gold_preds": [
+    {
+      "ref": "justice jeremy johnson for visiting the supreme court",
+      "v3_rnnt": "that s a germany johnson for visiting the supreviction"
+    },
+    {
+      "ref": "so on behalf of the members of the bar and all my colleagues i have pleasure in welcoming them to our court",
+      "v3_rnnt": "so only how for the members of the bar and on my college were pleasure and welcoming them to"
+    },
+    {
+      "ref": "we welcome your lordships and your ladyship",
+      "v3_rnnt": "we welcome your lordships and your lenerships"
+    },
+    {
+      "ref": "this is an application which has been moved by the election commission of india my lord",
+      "v3_rnnt": "this is an application which has been moved by the election commission of india production"
+    },
+    {
+      "ref": "this for a minor modification",
+      "v3_rnnt": "this for a minor modification"
+    },
+    {
+      "ref": "my lords had directed the data which was submitted before this honourable court by two orders in the sealed envelope",
+      "v3_rnnt": "had directed the data which was submitted before this honourable court by two orders in the seal"
+    },
+    {
+      "ref": "the impression perhaps was that one of the copies of that data is with commission but",
+      "v3_rnnt": "the reflection perhaps was that one of the copy the copy of that data is with commission but"
+    },
+    {
+      "ref": "we assume that you would have retained a copy of what you have submitted in the court",
+      "v3_rnnt": "prosume what i would have retained the copy of court you and submitted in the court"
+    },
+    {
+      "ref": "it was supposed to be in sealed cover taking the information from the political party so we just submitted it as it is we got",
+      "v3_rnnt": "it was supposed to be in sealed covered taking the information from the political party so we just submitted as it is we got"
+    },
+    {
+      "ref": "so the entire data is with this honourable court",
+      "v3_rnnt": "so the entire data is with this honourable both"
+    },
+    {
+      "ref": "so what we could do is we will ask our office to scan and digitize the data which has been submitted to us",
+      "v3_rnnt": "so what we could do isk office we will ask our office to stand and digitize the data which has been submitted to us"
+    },
+    {
+      "ref": "that might just take a day or so i think because they start doing it immediately",
+      "v3_rnnt": "that my just take a day or so i trust because they l start doing it immediately"
+    },
+    {
+      "ref": "that can be postponed their putting it up on the website",
+      "v3_rnnt": "that can be postponed my lords they are they are putting it upon the website"
+    },
+    {
+      "ref": "as soon as the data which is available with us is scanned and digitized that will be handed over to the the originals will be returned to the election commission",
+      "v3_rnnt": "as soon as the data which is available with us is can digitize that will be handed over to the original will be returned to the election a mission"
+    },
+    {
+      "ref": "they will immediately upload it",
+      "v3_rnnt": ""
+    },
+    {
+      "ref": "fair enough no objection",
+      "v3_rnnt": "parenta"
+    },
+    {
+      "ref": "your lordships indicated also on the last occasion",
+      "v3_rnnt": "our ships indicated also undernatifation"
+    },
+    {
+      "ref": "now just one thing",
+      "v3_rnnt": "now just one thing you"
+    },
+    {
+      "ref": "who s appearing for the state bank of india",
+      "v3_rnnt": "who is suppering for the state bank of india"
+    },
+    {
+      "ref": "because in our judgment we had directed disclosure specifically of all details of the bonds including the purchaser the amount and the date of purchase",
+      "v3_rnnt": "because in our judgment we had directed disclosure specifically of all details of the borders including the purchases are the amount and the date of purchase"
+    },
+    {
+      "ref": "they have not disclosed the bond numbers because that had to be disclosed by the state bank of india",
+      "v3_rnnt": "they have not disclosed the bond numbers because there had to be disclosed by the by the state bank of india"
+    },
+    {
+      "ref": "because if you see our judgment",
+      "v3_rnnt": "because you ecc r if if is c r judgment"
+    },
+    {
+      "ref": "your lordships judgment is quite clear on that all details",
+      "v3_rnnt": "chief judgment is quite clear on that all details"
+    },
+    {
+      "ref": "so all details have to be furnished by the state bank of india",
+      "v3_rnnt": "so all details have to be furnished by the state bank of india"
+    },
+    {
+      "ref": "and for the government",
+      "v3_rnnt": "if for the government"
+    },
+    {
+      "ref": "and they had said in their own application that they have the bond numbers et cetera",
+      "v3_rnnt": "and they had said in their own application that they have the bond numbers et cetera"
+    },
+    {
+      "ref": "but they have said that they were in two different silos",
+      "v3_rnnt": "but they said that they were in two different silos"
+    },
+    {
+      "ref": "that s right",
+      "v3_rnnt": "as what"
+    },
+    {
+      "ref": "the sbi s request for extension was on the ground",
+      "v3_rnnt": "sbi that you option for extension was on the ground"
+    },
+    {
+      "ref": "sbi is not a party",
+      "v3_rnnt": "sobi is not a party"
+    },
+    {
+      "ref": "they were here because they moved an application",
+      "v3_rnnt": "they were here because they moved an application"
+    },
+    {
+      "ref": "anyway if they disclose the bond number we have no problems at all",
+      "v3_rnnt": "anyway now anyway stay disclosed the bond number we have no problem that for"
+    },
+    {
+      "ref": "lordships may issue notice to sbi my lords",
+      "v3_rnnt": "you that sbi my lords"
+    },
+    {
+      "ref": "my lord may i mention my lord",
+      "v3_rnnt": "my lord may i mentioned my lord"
+    },
+    {
+      "ref": "lordships may issue notice to sbi my lords",
+      "v3_rnnt": "our ship may issue notice to sbi my lord"
+    },
+    {
+      "ref": "no no no don t",
+      "v3_rnnt": "no no no no there no"
+    },
+    {
+      "ref": "i am requesting the honourable court",
+      "v3_rnnt": "in requesting the under court"
+    },
+    {
+      "ref": "an application has been filed by the election commission of india seeking further directions",
+      "v3_rnnt": "an application has been filed by the election commission of india seeking for the directions"
+    },
+    {
+      "ref": "while issuing this direction the court had presumed that a copy of the data which was lodged before this court before the registry of this court would be available with the eci",
+      "v3_rnnt": "while issuing this relection of court have presumed that a copy of the data which was lodged before this court before the legisry of this court would be available with the"
+    },
+    {
+      "ref": "mr amit sharma the learned counsel appearing on behalf of eci states that as a matter of fact eci did not retain any copy of the data which was collated by it since it was being placed before this court in safe custody",
+      "v3_rnnt": "mr amit sharma learned council appearing on behalf of eci states that as a metro clact eci did not retain any copy of the data which was collated by it since it was being placed before this court enceded custody"
+    },
+    {
+      "ref": "the request therefore of the eci is that the data which was being filed in this court may be returned to it so as to enable it to comply with the order of this court for uploading all the documents",
+      "v3_rnnt": "it was stock the request therefore of the eci that the that the data which has been filed in this court may be returned to it so as to enable it to comply with the order of this court for uploading the all the documents"
+    },
+    {
+      "ref": "this request of the eci has not been opposed either by mr kapil sibal the senior counsel or prashant bhushan learned counsel and mr vijay hansaria",
+      "v3_rnnt": "this request of the eci has not been apposed either by mr apit sub or then counsel or mr prashant bul shade counsel so be a handside"
+    },
+    {
+      "ref": "eci shall then upload the data on its website within a period of on or before day after",
+      "v3_rnnt": "pci then upload the data on its website within a period of honour before day after"
+    },
+    {
+      "ref": "a copy of the digitized may also be given so it will not take time",
+      "v3_rnnt": "properly of the digitize may also be given that so it will not take time"
+    },
+    {
+      "ref": "yes fair enough",
+      "v3_rnnt": "perina"
+    },
+    {
+      "ref": "a copy of the scanned and digitized files shall also be made available to mr amit sharma so as to update replication of the process of scanning and digitization",
+      "v3_rnnt": "the topy of the scand and digitalized files shall also be made available to mr amit sharma so as to obviate the replication of a process of scanning and digitization"
+    },
+    {
+      "ref": "so now we ll pass another order",
+      "v3_rnnt": "so we l now we l pass another order"
+    },
+    {
+      "ref": "would your lordships consider issuing notice to sbi",
+      "v3_rnnt": "that your lordships consider issuing notice to sbi"
+    },
+    {
+      "ref": "they may have something to say",
+      "v3_rnnt": "they may have something to say"
+    },
+    {
+      "ref": "they should be here when the matter is going on",
+      "v3_rnnt": "it should be here when the matters going"
+    },
+    {
+      "ref": "i m sorry my lords please",
+      "v3_rnnt": "sorry my lords please"
+    },
+    {
+      "ref": "they filed an application which is disposed of they are not parties",
+      "v3_rnnt": "they fight an application which is disposed of they are not parties"
+    },
+    {
+      "ref": "but really speaking we can take exception to what they have disclosed because they were bound duty bound",
+      "v3_rnnt": "but really speaking in a we can take exception to what they have disclosed because they were bound duty bound"
+    },
+    {
+      "ref": "i m not appearing for sbi",
+      "v3_rnnt": "i m not appearing for experience"
+    },
+    {
+      "ref": "the court can pass an order",
+      "v3_rnnt": "what can pass in how do it lordship"
+    },
+    {
+      "ref": "i m not here for politics",
+      "v3_rnnt": "i not your my lord for poly some"
+    },
+    {
+      "ref": "what is the operative direction in clause",
+      "v3_rnnt": "what is the operative direction in clause"
+    },
+    {
+      "ref": "my lord may i mention my lord",
+      "v3_rnnt": "my lord may i mention my lord"
+    },
+    {
+      "ref": "the details shall include the date of the purchase of each electoral bond the name of the purchaser of the bond and the denomination of the electoral bond purchased",
+      "v3_rnnt": "the details shall encube the data of the purchase with reach electoral bond the name of the purchaser to the bond and the denomination of the electoral bond purchase"
+    },
+    {
+      "ref": "shall include doesn t mean it will exclude sbi",
+      "v3_rnnt": "challenglude doesn t mean it will explude sbi"
+    },
+    {
+      "ref": "your lordship order is clear",
+      "v3_rnnt": "your lordships father i would not clear"
+    },
+    {
+      "ref": "what your lordship meant",
+      "v3_rnnt": "my lordships meant"
+    },
+    {
+      "ref": "allow me allow me sir allow me",
+      "v3_rnnt": "allow me allow me sir allow me"
+    },
+    {
+      "ref": "sbi shall submit the details of political parties which have received contributions through electoral bonds since the interim order of the court dated twelfth april till the date of the eci",
+      "v3_rnnt": "submit the details of political parties which have received contributions to electoral bonds since the interim model of the court in the date of the eci"
+    },
+    {
+      "ref": "sbi must disclose details of each electoral bond encashed by political parties which shall include the date of the encashment and the denomination of the bonds",
+      "v3_rnnt": "the i must discose details of each electoral bonds encashed by political parties which shall include the date of the encashment of the denomination of the bond"
+    },
+    {
+      "ref": "so this is an inclusive order",
+      "v3_rnnt": "so this is an inclusive body"
+    },
+    {
+      "ref": "it shall include all details",
+      "v3_rnnt": "i shall be could all dega just"
+    },
+    {
+      "ref": "would your lordships see b and c",
+      "v3_rnnt": "would your lordships carried to bnc bns"
+    },
+    {
+      "ref": "b and c of your lordship is original",
+      "v3_rnnt": "it is the e and c of your lordships original"
+    },
+    {
+      "ref": "i m not appearing",
+      "v3_rnnt": "i m not appear"
+    },
+    {
+      "ref": "i feel sbi needs to be",
+      "v3_rnnt": "we lord s p i need to"
+    },
+    {
+      "ref": "name of purchaser purchase which have received sorry",
+      "v3_rnnt": "the name of purchaser purchase which have received sorry"
+    },
+    {
+      "ref": "and the denomination",
+      "v3_rnnt": "sorry and that tenomen has"
+    },
+    {
+      "ref": "and the denomination",
+      "v3_rnnt": "if your nomination"
+    },
+    {
+      "ref": "name of the purchaser and the date of purchase redemption",
+      "v3_rnnt": "my purchase and the date of purchased stroke predemption"
+    },
+    {
+      "ref": "it has been submitted that sbi has not disclosed has not disclosed the electoral bond numbers",
+      "v3_rnnt": "because been submitted that sbi has not disclosed has not disclosed the electoral bond"
+    },
+    {
+      "ref": "is it called the unique identification number or is it called the",
+      "v3_rnnt": "i call the uniqueentification number or is it call the"
+    },
+    {
+      "ref": "it is called the alpha numeric number on each bond",
+      "v3_rnnt": "alphanumer alphanumeric number"
+    },
+    {
+      "ref": "the alpha numeric number of the electoral bonds",
+      "v3_rnnt": "the alpan numeric number of the electoral bonds"
+    },
+    {
+      "ref": "the solicitor general submits that since he is not appearing for the sbi notice may be issued to sbi",
+      "v3_rnnt": "the sunicitory submits that since he is not appearing for the sbi from my notice may be issued to sbi"
+    },
+    {
+      "ref": "we direct the registry to issue notice to sbi returnable on monday",
+      "v3_rnnt": "we direct the legislative to issue notice to sbi writtenable on monday"
+    },
+    {
+      "ref": "we will keep it on monday",
+      "v3_rnnt": ""
+    },
+    {
+      "ref": "deeply obliged",
+      "v3_rnnt": "if your brast you blind chief"
+    },
+    {
+      "ref": "may i mention my lord",
+      "v3_rnnt": "i mentioned my lord"
+    },
+    {
+      "ref": "mr aggarwala just a moment",
+      "v3_rnnt": "mr agrawal just a moment"
+    },
+    {
+      "ref": "don t intervene",
+      "v3_rnnt": ""
+    },
+    {
+      "ref": "a copy of this order shall be served by the shall be forwarded by the registrar judicial on the standing counsel appearing for sbi",
+      "v3_rnnt": "a copy of this order shall be served by the shall be forwarded by the registratual decided on the standing council appearing for the for as the"
+    },
+    {
+      "ref": "may i request one thing",
+      "v3_rnnt": "we have request my lord the one thing"
+    },
+    {
+      "ref": "or mr kapoor mr sanjay kapoor",
+      "v3_rnnt": "are to onist onstr kapoor sanjay sanjay say kapoor"
+    },
+    {
+      "ref": "may i request your lordships are keeping this on monday",
+      "v3_rnnt": "may request your lordships are keeping these on monday"
+    },
+    {
+      "ref": "we have guests among us",
+      "v3_rnnt": "we are yes among us"
+    },
+    {
+      "ref": "this mentioning can wait till monday",
+      "v3_rnnt": "this mentioning can wait my lord till monday"
+    },
+    {
+      "ref": "i hope my lord i can convey myself",
+      "v3_rnnt": "i m popular i can convey myself"
+    },
+    {
+      "ref": "they also agree with us",
+      "v3_rnnt": "they are we every with horse"
+    },
+    {
+      "ref": "there is something to be said for what the solicitor said",
+      "v3_rnnt": "there is something to be said for what the sillings present"
+    },
+    {
+      "ref": "mr aggarwala would you like to mention this",
+      "v3_rnnt": "mr agrawal would like to mention this"
+    },
+    {
+      "ref": "my lord i sent yesterday one request to honourable lordship for suo moto",
+      "v3_rnnt": "my lord i sent gesterday one request to on lordship for sum"
+    },
+    {
+      "ref": "with reading our files and correspondence both would you like to mention this on monday mr aggarwala",
+      "v3_rnnt": "with reading our files then correspondence both would like to mention this on monday mr agarwan"
+    },
+    {
+      "ref": "your lordship are not fully aware",
+      "v3_rnnt": "fully aware all"
+    },
+    {
+      "ref": "will request to file for application but i was not a party my lord",
+      "v3_rnnt": "we are to film for application but i was not a party mind of"
+    },
+    {
+      "ref": "please respect the sentiments of your colleague",
+      "v3_rnnt": "please respect the sentiments of your colleague"
+    },
+    {
+      "ref": "all of us have jointly requesting you to mention on monday",
+      "v3_rnnt": "now of us have jointly requesting you at mention on monday"
+    },
+    {
+      "ref": "deeply obliged",
+      "v3_rnnt": "keep your lize"
+    }
+  ],
+  "full_bns_preds": [
+    {
+      "ref": "my lord the impugned detention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+      "v3_rnnt": "my lord the impugned attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing"
+    },
+    {
+      "ref": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "v3_rnnt": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india"
+    },
+    {
+      "ref": "under section sixty three of the bharatiya sakshya adhiniyam electronic whatsapp transcripts without a valid certificate are inadmissible under arjun panditrao",
+      "v3_rnnt": "under section sixty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under arjun pandit rao"
+    },
+    {
+      "ref": "your lordship kesavananda bharati versus state of kerala bars parliament from abrogating judicial review through any constitutional amendment",
+      "v3_rnnt": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment"
+    },
+    {
+      "ref": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "v3_rnnt": "following lalitha kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once acognizable offence was disclosed under section one hundred seventy three bnss"
+    },
+    {
+      "ref": "under section four eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila aggarwal",
+      "v3_rnnt": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal"
+    },
+    {
+      "ref": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "v3_rnnt": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen"
+    },
+    {
+      "ref": "in shreya singhal versus union of india vagueness in criminalizing speech violated both article nineteen clause one a and article fourteen",
+      "v3_rnnt": "in shreya singhal versus union of india weakness in criminalizing speech violated both article nineteen clause one a and article fourteen"
+    },
+    {
+      "ref": "under anuradha bhasin versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy",
+      "v3_rnnt": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy"
+    },
+    {
+      "ref": "the death sentence imposed by the sessions court disregards bachan singh versus state of punjab because mitigating circumstances were never weighed",
+      "v3_rnnt": "the death sentence imposed by the sessions court disregards bachchan singh versus state of punjab because mitigating circumstances were never weighed"
+    },
+    {
+      "ref": "under section one zero three of the bharatiya nyaya sanhita the prosecution must prove intention or virsa singh sufficiency of bodily injury beyond reasonable doubt",
+      "v3_rnnt": "under section one hundred three of the bharatiya nyaya sanhita the prosecution must prove intention or virza singh sufficiency of bodily injury beyond reasonable doubt"
+    },
+    {
+      "ref": "navtej singh johar versus union of india held that privacy dignity and equality under articles fourteen and twenty one protect consensual autonomy",
+      "v3_rnnt": "navdet singh johar versus union of india health that privacy dignity and equality under articles fourteen and twenty one protect consentual autonomy"
+    },
+    {
+      "ref": "in minerva mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "v3_rnnt": "in minova mills versus union of india limited amending power itself was declared an essential feature of the basic structure"
+    },
+    {
+      "ref": "indra sawhney versus union of india reaffirmed that equality under article fourteen and article sixteen demands exclusion of the creamy layer",
+      "v3_rnnt": "in the sirny versus union of india reaffirm that equality under article fourteen and article sixteen demand s exclusion of the creamy layer"
+    },
+    {
+      "ref": "a writ of certiorari lies under article two twenty six where a tribunal acts in breach of audi alteram partem and natural justice",
+      "v3_rnnt": "a writ of certierary lies under article to twenty six where a tribunal acts in breach of oudi alteram partum and natural justice"
+    },
+    {
+      "ref": "without proving mens rea at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita",
+      "v3_rnnt": "without proving mens re at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita"
+    },
+    {
+      "ref": "your honour the respondent relies on obiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench",
+      "v3_rnnt": "your honour the respondent relies on orbiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench"
+    },
+    {
+      "ref": "the subordinate rule is ultra vires article thirteen clause two and article fourteen of the constitution of india",
+      "v3_rnnt": "the subordinate rule is ultra ves article thirteen clause to an article fourteen of the constitution of india"
+    },
+    {
+      "ref": "we pray for a writ of habeas corpus directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "v3_rnnt": "we pray for a writ of habias corpus directing immediate release from preventive detention for non compliance with statutory safeguards"
+    },
+    {
+      "ref": "the high court dismissed the plea on threshold locus standi without examining the prima facie violation of article twenty one",
+      "v3_rnnt": "the high court dismissed the plea on threshold locus standi without examining the premifacy violation of article twenty one"
+    },
+    {
+      "ref": "under section sixty one of the bharatiya nyaya sanhita mere association without proof of agreement does not constitute criminal conspiracy",
+      "v3_rnnt": "under section sixty one of the bharatiya nyaya sanhita near association without proof of agreement does not constitute criminal conspiracy"
+    },
+    {
+      "ref": "res judicata applies to writ petitions under article two twenty six when the same constitutional challenge was adjudicated on merits earlier",
+      "v3_rnnt": "raised judicata applies to writ petitions under article to twenty six when the same constitutional challenge was agudicated on marriage earlier"
+    },
+    {
+      "ref": "counsel invokes the writ of mandamus to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita",
+      "v3_rnnt": "counsel invokes the rit of mandimous to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita"
+    },
+    {
+      "ref": "under section twenty three of the bharatiya sakshya adhiniyam no part of a custodial statement except actual discovery of physical fact is admissible",
+      "v3_rnnt": "under section twenty three of the bharatiya saksha ahiniam no part of a custodial statement except actual discovery of physical fact is admissible"
+    },
+    {
+      "ref": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "v3_rnnt": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective"
+    },
+    {
+      "ref": "your lordships section one seven three bnss zero fir jurisdiction allows immediate registration regardless of territorial police station limits",
+      "v3_rnnt": "your lordships section one hundred seven hundred three bnss zero fr jurisdiction allows immediate registration regardless of territorial police station limits"
+    },
+    {
+      "ref": "under article twenty clause three compelling an accused to disclose a device password raises serious self incrimination concerns",
+      "v3_rnnt": "under article twenty clause three compelling an accused to disclose a device password raises serious self incrimination concerns"
+    },
+    {
+      "ref": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking precedent under article one forty one",
+      "v3_rnnt": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking president under article one forty one"
+    },
+    {
+      "ref": "in s r bommai versus union of india proclamation under article three fifty six was held subject to substantive judicial review",
+      "v3_rnnt": "in as a boomai versus union of india proclamation under article three hundred fifty six was held subject to substantive judicial review"
+    },
+    {
+      "ref": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexus to public welfare",
+      "v3_rnnt": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexus to public welfare"
+    },
+    {
+      "ref": "the prosecution cited ipc section three zero two despite an offence date in august two thousand twenty four misapplying the bharatiya nyaya sanhita",
+      "v3_rnnt": "the prosecution cited ipc section three zero to despite an offence date in august two thousand twenty four may supplying the bharatiya nyaya sanhita"
+    },
+    {
+      "ref": "under article thirty two the supreme court acts as sentinel on the qui vive for enforcement of fundamental freedoms",
+      "v3_rnnt": "under article thirty two the supreme court acts as sentenel on the ky for enforcement of fundamental freedoms"
+    },
+    {
+      "ref": "electronic cctv footage requires strict hash verification under section sixty three bsa to prevent tampering",
+      "v3_rnnt": "electronic cctv footage requires strict hash verification under section sixty three bsa to prevent tampering"
+    },
+    {
+      "ref": "bail cancellation requires supervening circumstances rather than mechanical re appreciation of merits under sushila aggarwal",
+      "v3_rnnt": "bail cancellation requires supervening circumstances rather than mechanical reappreciation of merits under sushila agrawal"
+    },
+    {
+      "ref": "the impugned takedown direction violates shreya singhal procedural safeguards and article nineteen clause one a",
+      "v3_rnnt": "they impuane take down direction violates shreya singhal procedural safeguards an article nineteen clause one a"
+    },
+    {
+      "ref": "in absence of common intention under section three sub section five bns mere presence at the scene cannot sustain conviction",
+      "v3_rnnt": "in absence of common intention under section three sub section five bns mere presence at the scene cannot sustain conviction"
+    }
+  ]
+}

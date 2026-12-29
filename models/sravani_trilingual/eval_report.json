@@ -1,0 +1,595 @@
+{
+  "model_architecture": "IISc SraVaani-1.0 Trilingual Legal Adaptation (v2)",
+  "hardware": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "precision": "16-mixed",
+  "trainable_params_m": 66.3,
+  "total_params_m": 448.75,
+  "max_epochs": 3,
+  "batch_size": 2,
+  "effective_batch_size": 32,
+  "train_seconds": 2823.7,
+  "peak_vram_mib": 5265.7,
+  "best_val_wer": 0.1811,
+  "val_logs": [
+    {
+      "step": 232,
+      "epoch": 0,
+      "val_wer": 0.1951,
+      "val_wer_ctc": 0.2114
+    },
+    {
+      "step": 349,
+      "epoch": 1,
+      "val_wer": 0.1865,
+      "val_wer_ctc": 0.206
+    },
+    {
+      "step": 465,
+      "epoch": 1,
+      "val_wer": 0.1827,
+      "val_wer_ctc": 0.203
+    },
+    {
+      "step": 582,
+      "epoch": 2,
+      "val_wer": 0.1811,
+      "val_wer_ctc": 0.2027
+    },
+    {
+      "step": 698,
+      "epoch": 2,
+      "val_wer": 0.1817,
+      "val_wer_ctc": 0.1989
+    }
+  ],
+  "base_sravani": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.4007,
+        "cer": 0.2516,
+        "exact_acc": 0.0388
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.4261,
+        "cer": 0.254,
+        "exact_acc": 0.0097
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.3025,
+        "cer": 0.1883,
+        "exact_acc": 0.064,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.3278,
+        "cer": 0.1922,
+        "exact_acc": 0.052,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.0864,
+        "cer": 0.0275,
+        "exact_acc": 0.2303
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0902,
+        "cer": 0.0292,
+        "exact_acc": 0.1798
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.1913,
+        "cer": 0.0479,
+        "exact_acc": 0.1514
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.201,
+        "cer": 0.0499,
+        "exact_acc": 0.1514
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.2632,
+        "cer": 0.0738,
+        "exact_acc": 0.5
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.2732,
+        "cer": 0.0764,
+        "exact_acc": 0.4933
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.1395,
+        "cer": 0.0327,
+        "exact_acc": 0.0556,
+        "raw_legal_entity_recall": 0.4694,
+        "raw_legal_entity_hits": "23/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.1601,
+        "cer": 0.0386,
+        "exact_acc": 0.0278,
+        "raw_legal_entity_recall": 0.4694,
+        "raw_legal_entity_hits": "23/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0225,
+        "cer": 0.0113,
+        "exact_acc": 0.8889
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0337,
+        "cer": 0.0158,
+        "exact_acc": 0.7778
+      }
+    }
+  },
+  "v1_tts_poc": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.4049,
+        "cer": 0.2577,
+        "exact_acc": 0.0485
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.4304,
+        "cer": 0.2586,
+        "exact_acc": 0.0194
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.2977,
+        "cer": 0.1886,
+        "exact_acc": 0.096,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.3344,
+        "cer": 0.1954,
+        "exact_acc": 0.052,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.0873,
+        "cer": 0.0277,
+        "exact_acc": 0.224
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0898,
+        "cer": 0.0291,
+        "exact_acc": 0.1703
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.1909,
+        "cer": 0.0479,
+        "exact_acc": 0.16
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.1987,
+        "cer": 0.0498,
+        "exact_acc": 0.1429
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.2609,
+        "cer": 0.0715,
+        "exact_acc": 0.5067
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.2732,
+        "cer": 0.0775,
+        "exact_acc": 0.49
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.0834,
+        "cer": 0.024,
+        "exact_acc": 0.25,
+        "raw_legal_entity_recall": 0.6531,
+        "raw_legal_entity_hits": "32/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.1094,
+        "cer": 0.0282,
+        "exact_acc": 0.1389,
+        "raw_legal_entity_recall": 0.6531,
+        "raw_legal_entity_hits": "32/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0449,
+        "cer": 0.0136,
+        "exact_acc": 0.7778
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0562,
+        "cer": 0.009,
+        "exact_acc": 0.6667
+      }
+    }
+  },
+  "v2_trilingual_real": {
+    "sc_gold": {
+      "rnnt_tdt": {
+        "n": 103,
+        "wer": 0.3217,
+        "cer": 0.1967,
+        "exact_acc": 0.068
+      },
+      "ctc": {
+        "n": 103,
+        "wer": 0.3684,
+        "cer": 0.2114,
+        "exact_acc": 0.0485
+      }
+    },
+    "sc_disjoint": {
+      "rnnt_tdt": {
+        "n": 250,
+        "wer": 0.2385,
+        "cer": 0.1459,
+        "exact_acc": 0.152,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      },
+      "ctc": {
+        "n": 250,
+        "wer": 0.2766,
+        "cer": 0.1558,
+        "exact_acc": 0.1,
+        "raw_legal_entity_recall": 0.6667,
+        "raw_legal_entity_hits": "2/3"
+      }
+    },
+    "hi_fleurs": {
+      "rnnt_tdt": {
+        "n": 317,
+        "wer": 0.0798,
+        "cer": 0.0266,
+        "exact_acc": 0.2461
+      },
+      "ctc": {
+        "n": 317,
+        "wer": 0.0824,
+        "cer": 0.0275,
+        "exact_acc": 0.2114
+      }
+    },
+    "te_fleurs": {
+      "rnnt_tdt": {
+        "n": 350,
+        "wer": 0.192,
+        "cer": 0.0482,
+        "exact_acc": 0.16
+      },
+      "ctc": {
+        "n": 350,
+        "wer": 0.2001,
+        "cer": 0.0506,
+        "exact_acc": 0.1429
+      }
+    },
+    "te_local_ctrl": {
+      "rnnt_tdt": {
+        "n": 300,
+        "wer": 0.1232,
+        "cer": 0.0349,
+        "exact_acc": 0.72
+      },
+      "ctc": {
+        "n": 300,
+        "wer": 0.1467,
+        "cer": 0.042,
+        "exact_acc": 0.6833
+      }
+    },
+    "bns_heldout": {
+      "rnnt_tdt": {
+        "n": 36,
+        "wer": 0.0985,
+        "cer": 0.027,
+        "exact_acc": 0.1944,
+        "raw_legal_entity_recall": 0.6122,
+        "raw_legal_entity_hits": "30/49"
+      },
+      "ctc": {
+        "n": 36,
+        "wer": 0.145,
+        "cer": 0.0331,
+        "exact_acc": 0.0278,
+        "raw_legal_entity_recall": 0.5102,
+        "raw_legal_entity_hits": "25/49"
+      }
+    },
+    "en_real_drift": {
+      "rnnt_tdt": {
+        "n": 9,
+        "wer": 0.0449,
+        "cer": 0.0113,
+        "exact_acc": 0.7778
+      },
+      "ctc": {
+        "n": 9,
+        "wer": 0.0337,
+        "cer": 0.009,
+        "exact_acc": 0.7778
+      }
+    }
+  },
+  "sample_predictions_v2": {
+    "sc_gold": [
+      {
+        "ref": "justice jeremy johnson for visiting the supreme court",
+        "rnnt_hyp": "that s a germany johnson were visiting the supreme court",
+        "restored": "that s a germany johnson were visiting the supreme court"
+      },
+      {
+        "ref": "so on behalf of the members of the bar and all my colleagues i have pleasure in welcoming them to our court",
+        "rnnt_hyp": "so we have to the members of the bar and on my college where pleasure and welcoming them to",
+        "restored": "so we have to the members of the bar and on my college where pleasure and welcoming them to"
+      },
+      {
+        "ref": "we welcome your lordships and your ladyship",
+        "rnnt_hyp": "we welcome your lordships and your lenery ships",
+        "restored": "we welcome your lordships and your lenery ships"
+      },
+      {
+        "ref": "this is an application which has been moved by the election commission of india my lord",
+        "rnnt_hyp": "this is an application which has been moved by the election commission of india production",
+        "restored": "this is an application which has been moved by the election commission of india production"
+      },
+      {
+        "ref": "this for a minor modification",
+        "rnnt_hyp": "this for a minor modification",
+        "restored": "this for a minor modification"
+      },
+      {
+        "ref": "my lords had directed the data which was submitted before this honourable court by two orders in the sealed envelope",
+        "rnnt_hyp": "had directed the data which was submitted before this honourable court by two orders in the seal lord",
+        "restored": "had directed the data which was submitted before this honourable court by two orders in the seal lord"
+      }
+    ],
+    "sc_disjoint": [
+      {
+        "ref": "justice jeremy johnson for visiting the supreme court",
+        "rnnt_hyp": "that s a germany johnson were visiting the supreme court",
+        "restored": "that s a germany johnson were visiting the supreme court"
+      },
+      {
+        "ref": "so on behalf of the members of the bar and all my colleagues i have pleasure in welcoming them to our court",
+        "rnnt_hyp": "so we have to the members of the bar and on my college were pleasure and welcome then just",
+        "restored": "so we have to the members of the bar and on my college were pleasure and welcome then just"
+      },
+      {
+        "ref": "we welcome your lordships and your ladyship",
+        "rnnt_hyp": "we welcome your lordships and your lenery ships",
+        "restored": "we welcome your lordships and your lenery ships"
+      },
+      {
+        "ref": "this is an application which has been moved by the election commission of india my lord",
+        "rnnt_hyp": "this is an application which has been moved by the election commission of india production",
+        "restored": "this is an application which has been moved by the election commission of india production"
+      },
+      {
+        "ref": "this for a minor modification",
+        "rnnt_hyp": "this for a minor modification",
+        "restored": "this for a minor modification"
+      },
+      {
+        "ref": "my lords had directed the data which was submitted before this honourable court by two orders in the sealed envelope",
+        "rnnt_hyp": "had directed the data which was submitted before this honourable court by two orders in the seal lord",
+        "restored": "had directed the data which was submitted before this honourable court by two orders in the seal lord"
+      }
+    ],
+    "hi_fleurs": [
+      {
+        "ref": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+        "rnnt_hyp": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है",
+        "restored": "कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है"
+      },
+      {
+        "ref": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+        "rnnt_hyp": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया",
+        "restored": "ग्रीनलैंड को बहुत कम जगह बसाया गया था नॉर्स सगास में वे कहते हैं कि एरिक रेड हत्या के लिए आइसलैंड से निर्वासित किया गया था और आगे पश्चिम की यात्रा करते समय ग्रीनलैंड मिला जिसे ग्रीनलैंड नाम दिया गया"
+      },
+      {
+        "ref": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुआं दिखाया गया है",
+        "rnnt_hyp": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुंआ दिखाया गया है",
+        "restored": "टेलीविजन रिपोर्टों में प्लांट से निकलने वाला सफेद धुंआ दिखाया गया है"
+      },
+      {
+        "ref": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी",
+        "rnnt_hyp": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी",
+        "restored": "इंटरनेट पर यह खोज शत्रुतापूर्ण पर्यावरण पाठ्यक्रम के लिए अक्सर आपको एक स्थानीय कंपनी का पता प्रदान करेगी"
+      },
+      {
+        "ref": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती हैं",
+        "rnnt_hyp": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है",
+        "restored": "अपनी सरकार के अलावा आप अन्य देशों की सरकारों की सलाह ले सकते हैं हालांकि उनकी सलाह उनके नागरिकों को ध्यान में रखकर दी जाती है"
+      },
+      {
+        "ref": "प्राचीनकाल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है",
+        "rnnt_hyp": "प्राचीन काल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है",
+        "restored": "प्राचीन काल से ही लोग सोने चांदी और तांबे जैसे रासायनिक तत्वों के बारे में ही जानकारी रखते हैं क्योंकि इन्हें प्रकृति में मूल स्वरूप में ढूंढा जा सकता है और इन्हें प्राथमिक उपकरणों के ज़रिए ढूंढना अपेक्षाकृत आसान है"
+      }
+    ],
+    "te_fleurs": [
+      {
+        "ref": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రిసార్ట్ స్ అని పిలుస్తారు",
+        "rnnt_hyp": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రెసార్ట్స్ అని పిలుస్తారు",
+        "restored": "చిన్న ద్వీపాలలో చాలా వరకు స్వతంత్ర దేశాలు లేదా ఫ్రాన్స్ తో సంబంధం కలిగి ఉన్నాయి ఇంకా వీటిని లగ్జరీ బీచ్ రెసార్ట్స్ అని పిలుస్తారు"
+      },
+      {
+        "ref": "కొన్ని క్రియలు ఆబ్జెక్టుల మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "rnnt_hyp": "కొన్ని క్రియలు ఆబ్జెక్టు లు మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం",
+        "restored": "కొన్ని క్రియలు ఆబ్జెక్టు లు మధ్య తేడాను గుర్తించడానికి ఇది ఒక ముఖ్యమైన మార్గం"
+      },
+      {
+        "ref": "మీరు మీ స్వంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "rnnt_hyp": "మీరు మీ సొంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది",
+        "restored": "మీరు మీ సొంతం ఆలోచనలతో కాకుండా ప్రభుత్వాల సలహా కూడా తీసుకోవాలని అనుకోవచ్చు అయితే వారి సలహా వారి పౌరుల కోసం రూపొందించబడింది"
+      },
+      {
+        "ref": "ఈ దృశ్యాలు పిరమిడ్లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్లను వెలిగించబడ్డాయి",
+        "rnnt_hyp": "ఈ దృశ్యాలు పిరమిడ్ లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్ లను వెలిగించబడ్డాయి",
+        "restored": "ఈ దృశ్యాలు పిరమిడ్ లపై ప్రదర్శించబడతాయి మరియు వేరే పిరమిడ్ లను వెలిగించబడ్డాయి"
+      },
+      {
+        "ref": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "rnnt_hyp": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్ లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది",
+        "restored": "పరికరాన్ని గాల్లో కదిలించడం ద్వారా వీడియో గేమ్స్ లో యాక్షన్లు మరియు కదలికలను నియంత్రించడానికి ఇది ఆటగాళ్లకు వీలు కల్పిస్తుంది"
+      },
+      {
+        "ref": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "rnnt_hyp": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి",
+        "restored": "కాల్షియం పొటాషియం వంటి మూలకాలను లోహాలుగా పరిగణిస్తారు వెండి బంగారం వంటి లోహాలు కూడా ఉన్నాయి"
+      }
+    ],
+    "te_local_ctrl": [
+      {
+        "ref": "సింహరాశికి సూర్యుడు అధిపతి",
+        "rnnt_hyp": "సింహరాశికి సూర్యుడు అధిపతి",
+        "restored": "సింహరాశికి సూర్యుడు అధిపతి"
+      },
+      {
+        "ref": "ప్రభుత్వ పరిశీలనలో ఉంది",
+        "rnnt_hyp": "ప్రభుత్వం పరిశీలనలో ఉంది",
+        "restored": "ప్రభుత్వం పరిశీలనలో ఉంది"
+      },
+      {
+        "ref": "మీ ఖర్చు ఎంటి",
+        "rnnt_hyp": "మీ ఖర్చు ఏంటి",
+        "restored": "మీ ఖర్చు ఏంటి"
+      },
+      {
+        "ref": "ఈమె బొత్తిగా అమాయకురాలు",
+        "rnnt_hyp": "ఆమె భక్తుగా అమాయకురాలు",
+        "restored": "ఆమె భక్తుగా అమాయకురాలు"
+      },
+      {
+        "ref": "మధ్యాహ్న భోజనం లాంటిదే",
+        "rnnt_hyp": "మధ్యాహ్న భోజనం లాంటిదే",
+        "restored": "మధ్యాహ్న భోజనం లాంటిదే"
+      },
+      {
+        "ref": "సున్నా ఒకటి రెండు",
+        "rnnt_hyp": "సున్నా ఒకటి రెండు",
+        "restored": "సున్నా ఒకటి రెండు"
+      }
+    ],
+    "bns_heldout": [
+      {
+        "ref": "my lord the impugned detention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+        "rnnt_hyp": "my lord the impugned attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+        "restored": "my lord the impugned attention order violates Article 21 and Article 22 because grounds of arrest were never supplied in writing"
+      },
+      {
+        "ref": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+        "rnnt_hyp": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+        "restored": "in Justice K.S. Puttaswamy versus union of india informational privacy was anchored in human dignity under Article 21 of the Constitution of India"
+      },
+      {
+        "ref": "under section sixty three of the bharatiya sakshya adhiniyam electronic whatsapp transcripts without a valid certificate are inadmissible under arjun panditrao",
+        "rnnt_hyp": "under section sixty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under arjun pandit rao",
+        "restored": "under Section 63 BSA of the Bharatiya Sakshya Adhiniyam (BSA) electronic whatsapp transcripts without a valid certificate are inadmissible under Arjun Panditrao"
+      },
+      {
+        "ref": "your lordship kesavananda bharati versus state of kerala bars parliament from abrogating judicial review through any constitutional amendment",
+        "rnnt_hyp": "your lordship keswananda bharti versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+        "restored": "your lordship Kesavananda Bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment"
+      },
+      {
+        "ref": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+        "rnnt_hyp": "following lalitha kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once acognizable offence was disclosed under section one hundred seventy three bnss",
+        "restored": "following Lalita Kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once acognizable offence was disclosed under Section 1 hundred seventy three BNSS"
+      },
+      {
+        "ref": "under section four eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila aggarwal",
+        "rnnt_hyp": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal",
+        "restored": "under Section 482 BNSS of the Bharatiya Nagarik Suraksha Sanhita (BNSS) the High Court may grant anticipatory bail following Sushila Aggarwal"
+      }
+    ],
+    "en_real_drift": [
+      {
+        "ref": "but how do i believe that bullock has evil intentions asked lion",
+        "rnnt_hyp": "but how do i believe that bullock has evil intentions asked lion",
+        "restored": "but how do i believe that bullock has evil intentions asked lion"
+      },
+      {
+        "ref": "your face was the personification of duplicity",
+        "rnnt_hyp": "your face was the personification of duplicity",
+        "restored": "your face was the personification of duplicity"
+      },
+      {
+        "ref": "tongue of goddess kali",
+        "rnnt_hyp": "tongue of goddess kali",
+        "restored": "tongue of goddess kali"
+      },
+      {
+        "ref": "weigh down on minas breast in his bleak place",
+        "rnnt_hyp": "weighed down on minas breast in his blick place",
+        "restored": "weighed down on minas breast in his blick place"
+      },
+      {
+        "ref": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns",
+        "rnnt_hyp": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns",
+        "restored": "recovering after some time he said it is truly said that a person who serves the king is like a bullock without horns"
+      },
+      {
+        "ref": "the very idea of it was preposterous",
+        "rnnt_hyp": "the very idea of it was pre posterous",
+        "restored": "the very idea of it was pre posterous"
+      }
+    ]
+  }
+}

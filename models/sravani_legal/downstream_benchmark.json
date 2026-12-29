@@ -1,0 +1,74 @@
+{
+  "n_heldout_utterances": 40,
+  "module1_citation_fidelity": {
+    "reference_oracle": {
+      "citation_recall_vs_ref": 1.0,
+      "verified_hits": "45/45",
+      "mean_citation_score_0_10": 7.062
+    },
+    "base_sravani_raw": {
+      "citation_recall_vs_ref": 0.0667,
+      "verified_hits": "3/45",
+      "mean_citation_score_0_10": 2.487
+    },
+    "base_sravani_restored": {
+      "citation_recall_vs_ref": 0.7333,
+      "verified_hits": "33/45",
+      "mean_citation_score_0_10": 5.775
+    },
+    "finetuned_sravani_raw": {
+      "citation_recall_vs_ref": 0.1556,
+      "verified_hits": "7/45",
+      "mean_citation_score_0_10": 3.138
+    },
+    "finetuned_sravani_restored": {
+      "citation_recall_vs_ref": 0.7556,
+      "verified_hits": "34/45",
+      "mean_citation_score_0_10": 5.675
+    }
+  },
+  "module2_transformer_consistency": {
+    "base_sravani_raw": {
+      "domain_agreement_vs_oracle": 0.85,
+      "provision_top1_agreement_vs_oracle": 0.375,
+      "provision_top3_agreement_vs_oracle": 0.625
+    },
+    "base_sravani_restored": {
+      "domain_agreement_vs_oracle": 0.85,
+      "provision_top1_agreement_vs_oracle": 0.5,
+      "provision_top3_agreement_vs_oracle": 0.8
+    },
+    "finetuned_sravani_raw": {
+      "domain_agreement_vs_oracle": 0.85,
+      "provision_top1_agreement_vs_oracle": 0.275,
+      "provision_top3_agreement_vs_oracle": 0.625
+    },
+    "finetuned_sravani_restored": {
+      "domain_agreement_vs_oracle": 0.85,
+      "provision_top1_agreement_vs_oracle": 0.6,
+      "provision_top3_agreement_vs_oracle": 0.8
+    }
+  },
+  "module3_strucchunk_rag_fidelity": {
+    "base_sravani_raw": {
+      "strucchunk_retrieval_match_vs_oracle": 0.55,
+      "matched_citation_overlap_vs_oracle": 0.1852,
+      "rag_verified_rate": 0.6
+    },
+    "base_sravani_restored": {
+      "strucchunk_retrieval_match_vs_oracle": 0.625,
+      "matched_citation_overlap_vs_oracle": 0.7407,
+      "rag_verified_rate": 0.55
+    },
+    "finetuned_sravani_raw": {
+      "strucchunk_retrieval_match_vs_oracle": 0.575,
+      "matched_citation_overlap_vs_oracle": 0.1852,
+      "rag_verified_rate": 0.6
+    },
+    "finetuned_sravani_restored": {
+      "strucchunk_retrieval_match_vs_oracle": 0.65,
+      "matched_citation_overlap_vs_oracle": 0.6667,
+      "rag_verified_rate": 0.575
+    }
+  }
+}

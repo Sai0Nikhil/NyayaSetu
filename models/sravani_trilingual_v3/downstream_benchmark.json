@@ -1,0 +1,90 @@
+{
+  "sc_gold_103": {
+    "n": 103,
+    "module1_citations": {
+      "reference_oracle": {
+        "citation_recall_vs_ref": null,
+        "verified_hits": "0/0",
+        "mean_citation_score_0_10": 2.0
+      },
+      "v3_raw": {
+        "citation_recall_vs_ref": null,
+        "verified_hits": "0/0",
+        "mean_citation_score_0_10": 2.0
+      },
+      "v3_restored": {
+        "citation_recall_vs_ref": null,
+        "verified_hits": "0/0",
+        "mean_citation_score_0_10": 2.0
+      }
+    },
+    "module2_transformers": {
+      "v3_raw": {
+        "domain_agreement_vs_oracle": 0.835,
+        "provision_top1_agreement_vs_oracle": 0.4466,
+        "provision_top3_agreement_vs_oracle": 0.767
+      },
+      "v3_restored": {
+        "domain_agreement_vs_oracle": 0.835,
+        "provision_top1_agreement_vs_oracle": 0.4466,
+        "provision_top3_agreement_vs_oracle": 0.767
+      }
+    },
+    "module3_strucchunk_rag": {
+      "v3_raw": {
+        "strucchunk_retrieval_match_vs_oracle": 0.0097,
+        "matched_citation_overlap_vs_oracle": 0.3333,
+        "rag_verified_rate": 0.0291
+      },
+      "v3_restored": {
+        "strucchunk_retrieval_match_vs_oracle": 0.0097,
+        "matched_citation_overlap_vs_oracle": 0.3333,
+        "rag_verified_rate": 0.0291
+      }
+    }
+  },
+  "bns_heldout_36": {
+    "n": 36,
+    "module1_citations": {
+      "reference_oracle": {
+        "citation_recall_vs_ref": 1.0,
+        "verified_hits": "38/38",
+        "mean_citation_score_0_10": 6.861
+      },
+      "v3_raw": {
+        "citation_recall_vs_ref": 0.1316,
+        "verified_hits": "5/38",
+        "mean_citation_score_0_10": 2.903
+      },
+      "v3_restored": {
+        "citation_recall_vs_ref": 0.7895,
+        "verified_hits": "30/38",
+        "mean_citation_score_0_10": 5.694
+      }
+    },
+    "module2_transformers": {
+      "v3_raw": {
+        "domain_agreement_vs_oracle": 0.8611,
+        "provision_top1_agreement_vs_oracle": 0.3056,
+        "provision_top3_agreement_vs_oracle": 0.5833
+      },
+      "v3_restored": {
+        "domain_agreement_vs_oracle": 0.8056,
+        "provision_top1_agreement_vs_oracle": 0.5,
+        "provision_top3_agreement_vs_oracle": 0.8056
+      }
+    },
+    "module3_strucchunk_rag": {
+      "v3_raw": {
+        "strucchunk_retrieval_match_vs_oracle": 0.5556,
+        "matched_citation_overlap_vs_oracle": 0.2083,
+        "rag_verified_rate": 0.6111
+      },
+      "v3_restored": {
+        "strucchunk_retrieval_match_vs_oracle": 0.6389,
+        "matched_citation_overlap_vs_oracle": 0.8333,
+        "rag_verified_rate": 0.5556
+      }
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "train_total_clips": 254,
+  "train_legal_clips": 178,
+  "train_real_human_clips": 76,
+  "train_unique_legal_utterances": 89,
+  "val_legal_clips": 28,
+  "test_legal_heldout_clips": 40,
+  "test_real_human_drift_clips": 9,
+  "train_hours": 0.63,
+  "test_legal_minutes": 6.62,
+  "heldout_test_voices": [
+    "en-IN-NeerjaExpressiveNeural",
+    "hi-IN-SwaraNeural"
+  ],
+  "zero_text_overlap_verified": true
+}

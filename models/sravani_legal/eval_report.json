@@ -1,0 +1,652 @@
+{
+  "model_architecture": "IISc SraVaani-1.0 (EncDecHybridRNNTCTCBPEModel, 17-layer FastConformer + TDT + CTC)",
+  "hardware": "NVIDIA GeForce RTX 3050 6GB Laptop GPU",
+  "precision": "16-mixed",
+  "trainable_params_m": 66.3,
+  "total_params_m": 448.75,
+  "frozen_encoder_layers": "0..14",
+  "adapted_modules": "encoder.layers[15..16] + decoder + joint(TDT) + ctc_decoder",
+  "max_epochs": 5,
+  "effective_batch_size": 16,
+  "train_seconds": 205.4,
+  "peak_vram_mib": 4375.3,
+  "best_val_wer": 0.0589,
+  "val_epoch_logs": [
+    {
+      "epoch": 1,
+      "val_wer": 0.0638,
+      "val_wer_ctc": 0.0753
+    },
+    {
+      "epoch": 2,
+      "val_wer": 0.0589,
+      "val_wer_ctc": 0.0786
+    },
+    {
+      "epoch": 3,
+      "val_wer": 0.0687,
+      "val_wer_ctc": 0.0736
+    },
+    {
+      "epoch": 4,
+      "val_wer": 0.0655,
+      "val_wer_ctc": 0.072
+    }
+  ],
+  "base_legal_heldout": {
+    "label": "base_sravani_legal_heldout",
+    "rnnt_tdt": {
+      "n": 40,
+      "wer": 0.1293,
+      "cer": 0.0308,
+      "exact_utterance_acc": 0.075,
+      "raw_legal_entity_recall": 0.5091,
+      "raw_legal_entity_hits": "28/55",
+      "citation_marker_recall_after_restorer": 0.6933,
+      "citation_marker_hits": "52/75"
+    },
+    "ctc": {
+      "n": 40,
+      "wer": 0.1566,
+      "cer": 0.0377,
+      "exact_utterance_acc": 0.025,
+      "raw_legal_entity_recall": 0.4909,
+      "raw_legal_entity_hits": "27/55",
+      "citation_marker_recall_after_restorer": 0.6133,
+      "citation_marker_hits": "46/75"
+    }
+  },
+  "finetuned_legal_heldout": {
+    "label": "finetuned_sravani_legal_heldout",
+    "rnnt_tdt": {
+      "n": 40,
+      "wer": 0.0795,
+      "cer": 0.0232,
+      "exact_utterance_acc": 0.275,
+      "raw_legal_entity_recall": 0.6727,
+      "raw_legal_entity_hits": "37/55",
+      "citation_marker_recall_after_restorer": 0.7333,
+      "citation_marker_hits": "55/75"
+    },
+    "ctc": {
+      "n": 40,
+      "wer": 0.1008,
+      "cer": 0.0266,
+      "exact_utterance_acc": 0.15,
+      "raw_legal_entity_recall": 0.6727,
+      "raw_legal_entity_hits": "37/55",
+      "citation_marker_recall_after_restorer": 0.7067,
+      "citation_marker_hits": "53/75"
+    }
+  },
+  "base_real_human_drift": {
+    "label": "base_sravani_real_drift",
+    "rnnt_tdt": {
+      "n": 9,
+      "wer": 0.0225,
+      "cer": 0.0113,
+      "exact_utterance_acc": 0.8889,
+      "raw_legal_entity_recall": null,
+      "raw_legal_entity_hits": "0/0",
+      "citation_marker_recall_after_restorer": null,
+      "citation_marker_hits": "0/0"
+    },
+    "ctc": {
+      "n": 9,
+      "wer": 0.0337,
+      "cer": 0.0158,
+      "exact_utterance_acc": 0.7778,
+      "raw_legal_entity_recall": null,
+      "raw_legal_entity_hits": "0/0",
+      "citation_marker_recall_after_restorer": null,
+      "citation_marker_hits": "0/0"
+    }
+  },
+  "finetuned_real_human_drift": {
+    "label": "finetuned_sravani_real_drift",
+    "rnnt_tdt": {
+      "n": 9,
+      "wer": 0.0449,
+      "cer": 0.0136,
+      "exact_utterance_acc": 0.7778,
+      "raw_legal_entity_recall": null,
+      "raw_legal_entity_hits": "0/0",
+      "citation_marker_recall_after_restorer": null,
+      "citation_marker_hits": "0/0"
+    },
+    "ctc": {
+      "n": 9,
+      "wer": 0.0562,
+      "cer": 0.009,
+      "exact_utterance_acc": 0.6667,
+      "raw_legal_entity_recall": null,
+      "raw_legal_entity_hits": "0/0",
+      "citation_marker_recall_after_restorer": null,
+      "citation_marker_hits": "0/0"
+    }
+  },
+  "sample_comparisons": [
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "my lord the impugned detention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+      "base_rnnt": "my lord the impude detention order violates article twenty one and article twenty to because grounds of arrest were never supplied in writing",
+      "finetuned_rnnt": "my lord the impewed attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+      "finetuned_restored": "my lord the impewed attention order violates Article 21 and Article 22 because grounds of arrest were never supplied in writing",
+      "base_ctc": "my lord the impune d attention order violates article twentyon and article twenty to because grounds of arrest were never supplied in writing",
+      "finetuned_ctc": "my lord the impunne d attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "base_rnnt": "in justice k s puttaswami versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_rnnt": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_restored": "in justice k s K.S. Puttaswamy versus union of india informational privacy was anchored in human dignity under Article 21 of the Constitution of India",
+      "base_ctc": "in justice k s putaswami versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_ctc": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the petitioner seeks quashing of the criminal complaint under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section four eighty two crpc",
+      "base_rnnt": "the petitioner seeks squashing of the criminal complaint under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section for eighty to crpc",
+      "finetuned_rnnt": "the petitioner seek quashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding two section four eighty two crpc",
+      "finetuned_restored": "the petitioner seek quashing of the criminal complained under Section 528 of the Bharatiya Nagarik Suraksha Sanhita (BNSS) corresponding two Section 482 CrPC",
+      "base_ctc": "the petitioner seeks squashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section forour eighty to crpc",
+      "finetuned_ctc": "the petitioner seeks quashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section four eighty tw crpc"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section sixty three of the bharatiya sakshya adhiniyam electronic whatsapp transcripts without a valid certificate are inadmissible under arjun panditrao",
+      "base_rnnt": "under section sixty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmisible under arjun pandit rao",
+      "finetuned_rnnt": "under section enty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under arjun pandit rao",
+      "finetuned_restored": "under section enty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under Arjun Panditrao",
+      "base_ctc": "under section sixty three of the bharatiya sakshya ahinium electronic whatsapp transcripts without a valid certificate are inadmisible under arjun pandit rao",
+      "finetuned_ctc": "under section sity three of the bharatiya saksya adhinium electronic whatsapp trranscripts without a valid certificate are inadmissible under arjun pandit rao"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "your lordship kesavananda bharati versus state of kerala bars parliament from abrogating judicial review through any constitutional amendment",
+      "base_rnnt": "your loadship keswananda bharti versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_rnnt": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_restored": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "base_ctc": "your loadship keswananda bharti versis state of kerala bass parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_ctc": "your lordship keswananda bharati versus state of kerala bass parliament from abrogating judicial review through any constitutional amendment"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "base_rnnt": "following lalitha kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "finetuned_rnnt": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "finetuned_restored": "following Lalita Kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under Section 173 BNSS",
+      "base_ctc": "following lalita kumari the station house officer had no discresion to conduct a rowing preliminary inquiry once a cognisiable offence was disclosed under section one seventy three bnss",
+      "finetuned_ctc": "following lalita kumari the station house officer had no discresion to conduct a rowing preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "base_rnnt": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versis state of bihar",
+      "finetuned_rnnt": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "finetuned_restored": "the arresting officer bypassed notice of appearance under Section 35 of the Bharatiya Nagarik Suraksha Sanhita (BNSS) in flagrant violation of Arnesh Kumar versus state of bihar",
+      "base_ctc": "the arresting officer bypassed notice of appearance under section thirtyfive of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "finetuned_ctc": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section four eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila aggarwal",
+      "base_rnnt": "under section for eighty two of the bharatiya nagarik suraksha sanghita the high court may grant anticipatory bell following sushila agrawal",
+      "finetuned_rnnt": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal",
+      "finetuned_restored": "under section for eighty two of the Bharatiya Nagarik Suraksha Sanhita (BNSS) the High Court may grant anticipatory bail following sushila agrawal",
+      "base_ctc": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory beail following sushila agrawal",
+      "finetuned_ctc": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "base_rnnt": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "finetuned_rnnt": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "finetuned_restored": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under Section 3 eighteen of the Bharatiya Nyaya Sanhita (BNS) not Section 420 IPC",
+      "base_ctc": "because the disputed transaction occurred in december two thousand twentyfour the charge must be framed under section three eighteen of the bharartia nyaya sanhita not section four twenty ic",
+      "finetuned_ctc": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ic"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "base_rnnt": "council submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_rnnt": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_restored": "counsel submits that Maneka Gandhi versus union of india infused substantive due process into Article 21 alongside articles fourteen and nineteen",
+      "base_ctc": "council submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_ctc": "counseil submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "in shreya singhal versus union of india vagueness in criminalizing speech violated both article nineteen clause one a and article fourteen",
+      "base_rnnt": "in shreya singhal verses union of india wakeness in criminalizing speech violated both article nineteen clause one a an article fourteen",
+      "finetuned_rnnt": "in shreya singhal versus union of india vakeness in criminalizing speech violated both article nineteen clause one a an article fourteen",
+      "finetuned_restored": "in Shreya Singhal versus union of india vakeness in criminalizing speech violated both Article 19 clause one a an Article 14",
+      "base_ctc": "in shreya singhal verss union of india wakeness in criminalyzing speech violated both article nineteen clas one a and article fourteen",
+      "finetuned_ctc": "in shreya singhal versus union of india vakeness in criminalyzing speech violated both article nineteen clause one a an article fourteen"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under anuradha bhasin versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy",
+      "base_rnnt": "under anuradha bhasan verses union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswami",
+      "finetuned_rnnt": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy",
+      "finetuned_restored": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in K.S. Puttaswamy",
+      "base_ctc": "under anuradha bhasan verses union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttwami",
+      "finetuned_ctc": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy"
+    }
+  ],
+  "all_heldout_predictions": [
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "my lord the impugned detention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+      "base_rnnt": "my lord the impude detention order violates article twenty one and article twenty to because grounds of arrest were never supplied in writing",
+      "finetuned_rnnt": "my lord the impewed attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing",
+      "finetuned_restored": "my lord the impewed attention order violates Article 21 and Article 22 because grounds of arrest were never supplied in writing",
+      "base_ctc": "my lord the impune d attention order violates article twentyon and article twenty to because grounds of arrest were never supplied in writing",
+      "finetuned_ctc": "my lord the impunne d attention order violates article twenty one and article twenty two because grounds of arrest were never supplied in writing"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "base_rnnt": "in justice k s puttaswami versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_rnnt": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_restored": "in justice k s K.S. Puttaswamy versus union of india informational privacy was anchored in human dignity under Article 21 of the Constitution of India",
+      "base_ctc": "in justice k s putaswami versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india",
+      "finetuned_ctc": "in justice k s puttaswamy versus union of india informational privacy was anchored in human dignity under article twenty one of the constitution of india"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the petitioner seeks quashing of the criminal complaint under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section four eighty two crpc",
+      "base_rnnt": "the petitioner seeks squashing of the criminal complaint under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section for eighty to crpc",
+      "finetuned_rnnt": "the petitioner seek quashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding two section four eighty two crpc",
+      "finetuned_restored": "the petitioner seek quashing of the criminal complained under Section 528 of the Bharatiya Nagarik Suraksha Sanhita (BNSS) corresponding two Section 482 CrPC",
+      "base_ctc": "the petitioner seeks squashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section forour eighty to crpc",
+      "finetuned_ctc": "the petitioner seeks quashing of the criminal complained under section five twenty eight of the bharatiya nagarik suraksha sanhita corresponding to section four eighty tw crpc"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section sixty three of the bharatiya sakshya adhiniyam electronic whatsapp transcripts without a valid certificate are inadmissible under arjun panditrao",
+      "base_rnnt": "under section sixty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmisible under arjun pandit rao",
+      "finetuned_rnnt": "under section enty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under arjun pandit rao",
+      "finetuned_restored": "under section enty three of the bharatiya sakshya adhinium electronic whatsapp transcripts without a valid certificate are inadmissible under Arjun Panditrao",
+      "base_ctc": "under section sixty three of the bharatiya sakshya ahinium electronic whatsapp transcripts without a valid certificate are inadmisible under arjun pandit rao",
+      "finetuned_ctc": "under section sity three of the bharatiya saksya adhinium electronic whatsapp trranscripts without a valid certificate are inadmissible under arjun pandit rao"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "your lordship kesavananda bharati versus state of kerala bars parliament from abrogating judicial review through any constitutional amendment",
+      "base_rnnt": "your loadship keswananda bharti versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_rnnt": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_restored": "your lordship keswananda bharati versus state of kerala bas parliament from abrogating judicial review through any constitutional amendment",
+      "base_ctc": "your loadship keswananda bharti versis state of kerala bass parliament from abrogating judicial review through any constitutional amendment",
+      "finetuned_ctc": "your lordship keswananda bharati versus state of kerala bass parliament from abrogating judicial review through any constitutional amendment"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "base_rnnt": "following lalitha kumari the station house officer had no discretion to conduct a rowing preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "finetuned_rnnt": "following lalita kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss",
+      "finetuned_restored": "following Lalita Kumari the station house officer had no discretion to conduct a roving preliminary inquiry once a cognizable offence was disclosed under Section 173 BNSS",
+      "base_ctc": "following lalita kumari the station house officer had no discresion to conduct a rowing preliminary inquiry once a cognisiable offence was disclosed under section one seventy three bnss",
+      "finetuned_ctc": "following lalita kumari the station house officer had no discresion to conduct a rowing preliminary inquiry once a cognizable offence was disclosed under section one seventy three bnss"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "base_rnnt": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versis state of bihar",
+      "finetuned_rnnt": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "finetuned_restored": "the arresting officer bypassed notice of appearance under Section 35 of the Bharatiya Nagarik Suraksha Sanhita (BNSS) in flagrant violation of Arnesh Kumar versus state of bihar",
+      "base_ctc": "the arresting officer bypassed notice of appearance under section thirtyfive of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar",
+      "finetuned_ctc": "the arresting officer bypassed notice of appearance under section thirty five of the bharatiya nagarik suraksha sanhita in flagrant violation of arnesh kumar versus state of bihar"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section four eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila aggarwal",
+      "base_rnnt": "under section for eighty two of the bharatiya nagarik suraksha sanghita the high court may grant anticipatory bell following sushila agrawal",
+      "finetuned_rnnt": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal",
+      "finetuned_restored": "under section for eighty two of the Bharatiya Nagarik Suraksha Sanhita (BNSS) the High Court may grant anticipatory bail following sushila agrawal",
+      "base_ctc": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory beail following sushila agrawal",
+      "finetuned_ctc": "under section for eighty two of the bharatiya nagarik suraksha sanhita the high court may grant anticipatory bail following sushila agrawal"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "base_rnnt": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "finetuned_rnnt": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ipc",
+      "finetuned_restored": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under Section 3 eighteen of the Bharatiya Nyaya Sanhita (BNS) not Section 420 IPC",
+      "base_ctc": "because the disputed transaction occurred in december two thousand twentyfour the charge must be framed under section three eighteen of the bharartia nyaya sanhita not section four twenty ic",
+      "finetuned_ctc": "because the disputed transaction occurred in december two thousand twenty four the charge must be framed under section three eighteen of the bharatiya nyaya sanhita not section four twenty ic"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "base_rnnt": "council submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_rnnt": "counsel submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_restored": "counsel submits that Maneka Gandhi versus union of india infused substantive due process into Article 21 alongside articles fourteen and nineteen",
+      "base_ctc": "council submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen",
+      "finetuned_ctc": "counseil submits that maneka gandhi versus union of india infused substantive due process into article twenty one alongside articles fourteen and nineteen"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "in shreya singhal versus union of india vagueness in criminalizing speech violated both article nineteen clause one a and article fourteen",
+      "base_rnnt": "in shreya singhal verses union of india wakeness in criminalizing speech violated both article nineteen clause one a an article fourteen",
+      "finetuned_rnnt": "in shreya singhal versus union of india vakeness in criminalizing speech violated both article nineteen clause one a an article fourteen",
+      "finetuned_restored": "in Shreya Singhal versus union of india vakeness in criminalizing speech violated both Article 19 clause one a an Article 14",
+      "base_ctc": "in shreya singhal verss union of india wakeness in criminalyzing speech violated both article nineteen clas one a and article fourteen",
+      "finetuned_ctc": "in shreya singhal versus union of india vakeness in criminalyzing speech violated both article nineteen clause one a an article fourteen"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under anuradha bhasin versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy",
+      "base_rnnt": "under anuradha bhasan verses union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswami",
+      "finetuned_rnnt": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy",
+      "finetuned_restored": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in K.S. Puttaswamy",
+      "base_ctc": "under anuradha bhasan verses union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttwami",
+      "finetuned_ctc": "under anuradha bhasan versus union of india restrictions on telecom and internet services must satisfy the proportionality standard laid down in puttaswamy"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "the death sentence imposed by the sessions court disregards bachan singh versus state of punjab because mitigating circumstances were never weighed",
+      "base_rnnt": "the death sentence imposed by the sessions court disregards bachchan singh verses state of punjab because mitigating circumstances were never wait",
+      "finetuned_rnnt": "the death sentence imposed by the sessions court disregards bachchan singh versus state of punjab because mitigating circumstances were never vaid",
+      "finetuned_restored": "the death sentence imposed by the sessions court disregards Bachan Singh versus state of punjab because mitigating circumstances were never vaid",
+      "base_ctc": "the death sentence imposed by the sessions court disregards bachan singh verses state of punjab because mitigating circumstances were never weahe",
+      "finetuned_ctc": "the death sentence imposed by the sessions court disregards bachan singh versus state of punjab because mitigating circumstances were never va"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section one zero three of the bharatiya nyaya sanhita the prosecution must prove intention or virsa singh sufficiency of bodily injury beyond reasonable doubt",
+      "base_rnnt": "under section one zero three of the bharatiya nyaya sanhita the prosecution must prove intention or virza singh sufficiency of bodily injury beyond reasonable doubt",
+      "finetuned_rnnt": "under section one zero three of the bharatiya nyaya sanhita the prosecution must prove intention or virza singh sufficiency of bodily injury beyond reasonable doubt",
+      "finetuned_restored": "under Section 103 of the Bharatiya Nyaya Sanhita (BNS) the prosecution must prove intention or virza singh sufficiency of bodily injury beyond reasonable doubt",
+      "base_ctc": "under section one zero three of the bhatyaanyaya sanhita the prosecution must prove intention or vzasing sufficiency of bodily injury beyond reasonable doubt",
+      "finetuned_ctc": "under section one zero three of the bharatiya nyaya sanhita the prosecution must prove intention or vzaringh sufficiency of bodily injury beyond reasonable doubt"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "navtej singh johar versus union of india held that privacy dignity and equality under articles fourteen and twenty one protect consensual autonomy",
+      "base_rnnt": "navdet singh johar verses union of india health that privacy dignity and equality under articles fourteen and twenty one protect consentual autonomy",
+      "finetuned_rnnt": "navteet singh johar versus union of india health that privacy dignity and equality under articles fourteen and twenty one protect concentual autonomy",
+      "finetuned_restored": "navteet singh johar versus union of india health that privacy dignity and equality under articles fourteen and twenty one protect concentual autonomy",
+      "base_ctc": "navdet singh johar verses union of india health that privacy dignity and equality under articles fourteen and twenty one protect consentual autonomy",
+      "finetuned_ctc": "navteet singh johar versus union of india health that privacy dignity and equality under articles fourteen and twenty one protect consentual autonomy"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "in minerva mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "base_rnnt": "in minova mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "finetuned_rnnt": "in minava mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "finetuned_restored": "in minava mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "base_ctc": "in minnava mills versus union of india limited amending power itself was declared an essential feature of the basic structure",
+      "finetuned_ctc": "in minnava mills versus union of india limited amending power itself was declared an essential feature of the basic structure"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "indra sawhney versus union of india reaffirmed that equality under article fourteen and article sixteen demands exclusion of the creamy layer",
+      "base_rnnt": "in the sinny verses union of india reaffirm that equality under article fourteen and article sixteen demands exclusion of the cremy layer",
+      "finetuned_rnnt": "in the signy versus union of india reaffirm that equality under article fourteen and article sixteen demands exclusion of the cremy layer",
+      "finetuned_restored": "in the signy versus union of india reaffirm that equality under Article 14 and Article 16 demands exclusion of the cremy layer",
+      "base_ctc": "in the signy verses union of india reafirm that equality under article fourteen and article sixteen demands exclusion of the creamie layer",
+      "finetuned_ctc": "in the signy versus union of india reafirm that equality under article fourteen and article sixteen demands exclusion of the cremie layer"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "a writ of certiorari lies under article two twenty six where a tribunal acts in breach of audi alteram partem and natural justice",
+      "base_rnnt": "a rit of setiary lies under article to twenty six where a tribunal acts in breach of awdi alterampartum and natural justice",
+      "finetuned_rnnt": "a writ of certiorary lies under article to twenty six where a tribunal acts in breach of audi alteram partum and natural justice",
+      "finetuned_restored": "a writ of certiorary lies under article to twenty six where a tribunal acts in breach of audi alteram partum and natural justice",
+      "base_ctc": "a rit of ceriery lies under article to twenty six where a tribunal acts in breach of ady alterampartum and natural justice",
+      "finetuned_ctc": "a writ of certiery lies under article to twenty six where a tribunal acts in breach of audi alterram partum and natural justice"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "without proving mens rea at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita",
+      "base_rnnt": "without proving mens re at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita",
+      "finetuned_rnnt": "without proving mens rea at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita",
+      "finetuned_restored": "without proving mens rea at the inception of the agreement civil commercial default cannot be prosecuted under the Bharatiya Nyaya Sanhita (BNS)",
+      "base_ctc": "without proving mens re at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita",
+      "finetuned_ctc": "without proving mens rea at the inception of the agreement civil commercial default cannot be prosecuted under the bharatiya nyaya sanhita"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "your honour the respondent relies on obiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench",
+      "base_rnnt": "your honour the respondent relies on orbiter dicta while ignoring the binding ratio decidenty of the five judge constitution bench",
+      "finetuned_rnnt": "your honour the respondent relies on orbiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench",
+      "finetuned_restored": "your honour the respondent relies on orbiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench",
+      "base_ctc": "your honour the respondent realie on orbiter dicta while ignoring the binding ratio decidenty of the five judge constitution bench",
+      "finetuned_ctc": "your honour the respondent realie on orbiter dicta while ignoring the binding ratio decidendi of the five judge constitution bench"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "the subordinate rule is ultra vires article thirteen clause two and article fourteen of the constitution of india",
+      "base_rnnt": "the subordinate rule is ultraves article thirteen clause to anbarticle fourteen of the constitution of india",
+      "finetuned_rnnt": "the subordinate rule is ultra vesse article thirteen clause to anbartical fourteen of the constitution of india",
+      "finetuned_restored": "the subordinate rule is ultra vesse Article 13 clause to anbartical fourteen of the Constitution of India",
+      "base_ctc": "the subordinate rule is ultraves article thirteen clause to anbaricle fourteen of the constitution of india",
+      "finetuned_ctc": "the subordinate rule is ultra vesz article thirteen clause to anbarticle fourteen of the constitution of india"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "we pray for a writ of habeas corpus directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "base_rnnt": "we pray for a wit of habias corpus directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "finetuned_rnnt": "we pray for a writ of habias corpus directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "finetuned_restored": "we pray for a writ of habias corpus directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "base_ctc": "we pray for a rit of habias corpose directing immediate release from preventive detention for non compliance with statutory safeguards",
+      "finetuned_ctc": "we pray for a wit of habias corpusse directing immediate release from preventive detention for non compliance with statutory safeguards"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the high court dismissed the plea on threshold locus standi without examining the prima facie violation of article twenty one",
+      "base_rnnt": "the high court dismissed the plea on threshold locas tandi without examining the premifacy violation of article twenty one",
+      "finetuned_rnnt": "the high court dismissed the plea on threshold locus standhi without examining the premifacy violation of article twenty one",
+      "finetuned_restored": "the High Court dismissed the plea on threshold locus standhi without examining the premifacy violation of Article 21",
+      "base_ctc": "the high court dismissed the plea on threshold locas tandi without examining the prem facy violation of article twenty one",
+      "finetuned_ctc": "the high court dismissed the plea on threshold locus tandi without examining the prem facy violation of article twenty one"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "since the alleged defamation occurred prior to first july two thousand twenty four section four ninety nine of the indian penal code governs over section three fifty six bns",
+      "base_rnnt": "since the alleged defamation occurred prayor to first july two thousand twenty four section four ninety nine of the indian penal court guns over section three fifty six bns",
+      "finetuned_rnnt": "since the alleged defamation occurred prior to first july two thousand twenty four section four ninety nine of the indian penal court guns over section three fifty x bns",
+      "finetuned_restored": "since the alleged defamation occurred prior to first july two thousand twenty four Section 499 of the indian penal court guns over Section 350 x BNS",
+      "base_ctc": "since the alleged defamation occurred prior to first july two thousand twenty four section f ninety nine of the indian penel court guns over section three fifty six bs",
+      "finetuned_ctc": "since the alleged defamation occurred prior to first july two thousand twenty four section four ninety nine of the indian penal court guns over section three fifty six bns"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "under section sixty one of the bharatiya nyaya sanhita mere association without proof of agreement does not constitute criminal conspiracy",
+      "base_rnnt": "under section sixty one of the bharatiya nyaya sangita near association without proof of agreement does not constitute criminal conspiracy",
+      "finetuned_rnnt": "under section sixty one of the bharatiya nyaya sanhita near association without proof of agreement does not constitute criminal conspiracy",
+      "finetuned_restored": "under Section 61 of the Bharatiya Nyaya Sanhita (BNS) near association without proof of agreement does not constitute criminal conspiracy",
+      "base_ctc": "under section sixty one of the bharatiya nyaya sanhita near association without proof of agreement does not constitute criminal conspiracy",
+      "finetuned_ctc": "under section sity one of the bharatiya nyaya sanhita near association without proof of agreement does not constitute criminal conspiracy"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "res judicata applies to writ petitions under article two twenty six when the same constitutional challenge was adjudicated on merits earlier",
+      "base_rnnt": "raised judicata applies to rid petitions under article to twenty six when the same constitutional challenge was edudicated on marriage earlier",
+      "finetuned_rnnt": "raised judicata applies to writ petitions under article to twenty six when the same constitutional challenge was edudicated on marriage earlier",
+      "finetuned_restored": "raised judicata applies to writ petitions under article to twenty six when the same constitutional challenge was edudicated on marriage earlier",
+      "base_ctc": "raised judicata applies to reit petitions under article to twenty six when the same constitutional challenge was edudicated on marriage earlier",
+      "finetuned_ctc": "raised judicata applies to writ petitions under article to twenty six when the same constitutional challenge was edudicated on marriage earlier"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "counsel invokes the writ of mandamus to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita",
+      "base_rnnt": "council invokes the rit of mandimous to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita",
+      "finetuned_rnnt": "counsel invokes the wit of mandimous to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita",
+      "finetuned_restored": "counsel invokes the wit of mandimous to compel compliance with statutory timelines under the Bharatiya Nagarik Suraksha Sanhita (BNSS)",
+      "base_ctc": "council invokes the rit of manimous to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita",
+      "finetuned_ctc": "counseil invokes the rit of manimous to compel compliance with statutory timelines under the bharatiya nagarik suraksha sanhita"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under section twenty three of the bharatiya sakshya adhiniyam no part of a custodial statement except actual discovery of physical fact is admissible",
+      "base_rnnt": "under section twenty three of the bhartiya saksha ahinim no part of a custodial statement except actual discovery of physical fact is admissible",
+      "finetuned_rnnt": "under section twenty three of the bharatiya sakshya adhiniyam no part of a custodial statement except actual discovery of physical fact is admissible",
+      "finetuned_restored": "under Section 23 of the Bharatiya Sakshya Adhiniyam (BSA) no part of a custodial statement except actual discovery of physical fact is admissible",
+      "base_ctc": "under section twenty three of the bharatiya saksha ahiniam no part of a custodial statement except actual discovery of physical fact is admissible",
+      "finetuned_ctc": "under section twenty three of the bharatiya saksha adhiniyam no part of a custodial statement except actual discovery of physical fact is admissible"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "base_rnnt": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "finetuned_rnnt": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "finetuned_restored": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "base_ctc": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective",
+      "finetuned_ctc": "proportionality requires that the state adopt the least intrusive measure capable of achieving a legitimate constitutional objective"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "your lordships section one seven three bnss zero fir jurisdiction allows immediate registration regardless of territorial police station limits",
+      "base_rnnt": "your lordships section one seven three b nss zero fr jurisdiction allows immediate registration regardless of territorial police station limits",
+      "finetuned_rnnt": "your lordships section one seven three bns zero fir jurisdiction allows immediate registration regardless of territorial police station limits",
+      "finetuned_restored": "your lordships Section 173 BNS zero fir jurisdiction allows immediate registration regardless of territorial police station limits",
+      "base_ctc": "your loradships section one seven three bnss zero fr jurisdiction allows immediate registration regardless of territorial police station limits",
+      "finetuned_ctc": "your lordships section one seven three bnss zero fir jurus diction allows immediate registration regardless of territorial police station limits"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "under article twenty clause three compelling an accused to disclose a device password raises serious self incrimination concerns",
+      "base_rnnt": "under article twenty claus three compelling an accused to disclose a device password raises serious selfincrimination concerns",
+      "finetuned_rnnt": "under article twenty clause three compelling an accused to disclose a device password raises serious self incrimination concerns",
+      "finetuned_restored": "under Article 20 clause three compelling an accused to disclose a device password raises serious self incrimination concerns",
+      "base_ctc": "under article twenty clas three compelling an accusse to disclose a device passworard raises serious selfincrimination concerns",
+      "finetuned_ctc": "under article twenty clause three compelling an accusse to disclose a device password raises serious self incrimination concerns"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking precedent under article one forty one",
+      "base_rnnt": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking president under article one forty one",
+      "finetuned_rnnt": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking precedent under article one forty one",
+      "finetuned_restored": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking precedent under Article 141",
+      "base_ctc": "the trial court failed to separate councl submissions from the court ratio decidenti when invoking president under article one forty one",
+      "finetuned_ctc": "the trial court failed to separate counsel submissions from the court ratio decidendi when invoking preresident under article one forty one"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "in s r bommai versus union of india proclamation under article three fifty six was held subject to substantive judicial review",
+      "base_rnnt": "in as a boomai versus union of india proclamation under article three fifty six was held subject to substantive judicial review",
+      "finetuned_rnnt": "in essarbomai versus union of india proclamation under article three fifty six was held subject to substantive judicial review",
+      "finetuned_restored": "in essarbomai versus union of india proclamation under Article 356 was held subject to substantive judicial review",
+      "base_ctc": "in abomai verss union of india proclamation under article three fifty six was held subject to substantive judicial review",
+      "finetuned_ctc": "in abbomai versus union of india proclamation under article three fifty six was held subject to substantive judicial review"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexus to public welfare",
+      "base_rnnt": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexes to public welfare",
+      "finetuned_rnnt": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexus to public welfare",
+      "finetuned_restored": "strict scrutiny under Article 14 invalidates arbitrary classifications lacking rational nexus to public welfare",
+      "base_ctc": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexas to public welfare",
+      "finetuned_ctc": "strict scrutiny under article fourteen invalidates arbitrary classifications lacking rational nexus to public welfare"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the prosecution cited ipc section three zero two despite an offence date in august two thousand twenty four misapplying the bharatiya nyaya sanhita",
+      "base_rnnt": "the prosecution cited ipc section three zero to despite an offence date in august two thousand twenty four in supplying the bharatiya nyaya sanhita",
+      "finetuned_rnnt": "the prosecution cited ipc section three zero to despite an offence date in august two thousand twenty four misapplying the bharatiya nyaya sanhita",
+      "finetuned_restored": "the prosecution cited IPC Section 30 to despite an offence date in august two thousand twenty four misapplying the Bharatiya Nyaya Sanhita (BNS)",
+      "base_ctc": "the prosecution cited ipc section three zero to despite an offence date in august two thousand twenty four m suapplying the bharatiya nyaya sanhita",
+      "finetuned_ctc": "the prosecution cited ipc section three zero to despite an offence date in august two thousand twenty four m supplying the bharatiya nyaya sanhita"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "under article thirty two the supreme court acts as sentinel on the qui vive for enforcement of fundamental freedoms",
+      "base_rnnt": "under article thirty two the supreme court acts as sentinel on the key for enforcement of fundamental freedoms",
+      "finetuned_rnnt": "under article thirty two the supreme court acts as sentinel on the ky for enforcement of fundamental freedoms",
+      "finetuned_restored": "under Article 32 the supreme court acts as sentinel on the ky for enforcement of fundamental freedoms",
+      "base_ctc": "under article thirty two the supreme court acts as sentinel on the k yi for enforcement of fundamental freedoms",
+      "finetuned_ctc": "under article thirty two the supreme court acts as sentinel on the k y for enforcement of fundamental freedoms"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "clean",
+      "ref": "electronic cctv footage requires strict hash verification under section sixty three bsa to prevent tampering",
+      "base_rnnt": "electronic cctv footage requires strict hash verification under section sixty three bsa to prevent tampering",
+      "finetuned_rnnt": "electronic cctv footage requires strict hash verification under section enty three bsa to prevent tampering",
+      "finetuned_restored": "electronic cctv footage requires strict hash verification under section enty three BSA to prevent tampering",
+      "base_ctc": "electronic ccctv footage requires strict hash verification under section sixty three bsa to prevent tampering",
+      "finetuned_ctc": "electronic cctv footage requires strict hash verification under section sixty three bsa to prevent tampering"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "bail cancellation requires supervening circumstances rather than mechanical re appreciation of merits under sushila aggarwal",
+      "base_rnnt": "bail cancellation requires supervening circumstances rather than mechanical reappreciation of marits under sushila agrawal",
+      "finetuned_rnnt": "bail cancellation requires supervening circumstances rather than mechanical reappreciation of marriits under sushila agrawal",
+      "finetuned_restored": "bail cancellation requires supervening circumstances rather than mechanical reappreciation of marriits under sushila agrawal",
+      "base_ctc": "bale cancellation requires supervening circumstances rather than mechanical reappreciation of marits under sushila agrawal",
+      "finetuned_ctc": "bail cancellation requires supervening circumstances rather than mechanical reappreciation of marits under sushila agrawal"
+    },
+    {
+      "voice": "hi-IN-SwaraNeural",
+      "augment": "clean",
+      "ref": "the impugned takedown direction violates shreya singhal procedural safeguards and article nineteen clause one a",
+      "base_rnnt": "they impuent take down direction violates shreya single procedural safeguards an article nineteen claws one a",
+      "finetuned_rnnt": "the impuge take down direction violates shreya singhal procedural safeguards an article nineteen clause one a",
+      "finetuned_restored": "the impuge take down direction violates Shreya Singhal procedural safeguards an Article 19 clause one a",
+      "base_ctc": "they impuune take down direction violates shreaya single procedural safeguards an article nineteen claws one a",
+      "finetuned_ctc": "the impuune take down direction violates shreaya singhal procedural safeguards an article nineteen clause one a"
+    },
+    {
+      "voice": "en-IN-NeerjaExpressiveNeural",
+      "augment": "room_mic",
+      "ref": "in absence of common intention under section three sub section five bns mere presence at the scene cannot sustain conviction",
+      "base_rnnt": "in absence of common intention under section three subsection five bns near presence at the scene cannot sustain conviction",
+      "finetuned_rnnt": "in absence of common intention under section three sub section five bns near presence at the scene cannot sustain conviction",
+      "finetuned_restored": "in absence of common intention under Section 3 sub Section 5 BNS near presence at the scene cannot sustain conviction",
+      "base_ctc": "in absence of common intention under section three subsection five bns near presence at the scene cannot sustain conviction",
+      "finetuned_ctc": "in absence of common intention under section three sub section five bns near presence at the scene cannot sustain conviction"
+    }
+  ]
+}

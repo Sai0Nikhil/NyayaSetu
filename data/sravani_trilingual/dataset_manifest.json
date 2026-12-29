@@ -1,0 +1,23 @@
+{
+  "train_total_clips": 7437,
+  "train_total_hours": 11.48,
+  "train_breakdown": {
+    "sc_real_hearings_en": 3600,
+    "fleurs_hi_in": 1142,
+    "fleurs_te_in": 983,
+    "local_healthy_telugu": 1500,
+    "bns_bnss_bsa_anchor": 139,
+    "indian_english_real": 73
+  },
+  "real_human_share_pct": 98.13,
+  "val_total_clips": 779,
+  "test_suites": {
+    "sc_gold_human_verified": 103,
+    "sc_disjoint_hearings": 250,
+    "fleurs_hi_in_test": 317,
+    "fleurs_te_in_test": 350,
+    "local_healthy_telugu_spk_disjoint": 300,
+    "bns_bnss_bsa_unseen_voices": 36,
+    "en_real_human_drift": 9
+  }
+}
