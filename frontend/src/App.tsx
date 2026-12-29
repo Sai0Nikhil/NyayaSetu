@@ -42,51 +42,59 @@ export const App: React.FC = () => {
   };
 
   return (
-    <div className="hud-grid-bg" style={{ minHeight: '100vh' }}>
-      <div className="hud-shell">
-        <header className="hud-topbar">
+    <div className="hud-grid-bg" style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh' }}>
+      <header className="pine-header-band">
+        <div className="pine-header-inner">
           <div className="brand-lockup">
             <div className="brand-orb">
-              <Scale size={22} />
+              <Scale size={21} />
             </div>
             <div>
-              <h1 className="brand-title">NYAYASETU COMMAND HUD</h1>
+              <div className="brand-eyebrow">
+                <span className="brand-eyebrow-dot" />
+                Indian Moot Bench · BNS / BNSS / BSA 2023
+              </div>
+              <h1 className="brand-title">NyayaSetu</h1>
               <p className="brand-sub">
-                Voice-Based Indian Moot-Court Mentor · BNS/BNSS/BSA &amp; Supreme Court Grounded
+                Voice-Based Indian Moot-Court Mentor &amp; Statute-Grounded Research Bench
               </p>
             </div>
           </div>
 
           {user && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-              <span className="mono-tag tag-cyan">{user.full_name}</span>
-              <span className="mono-tag tag-marigold">ROLE: {user.role.toUpperCase()}</span>
-              <button className="btn-hud btn-ghost" onClick={logout}>
+            <div className="topbar-user-actions">
+              <span className="pine-pill-meta">{user.full_name}</span>
+              <span className="pine-pill-meta pine-pill-role">{user.role.toUpperCase()}</span>
+              <button className="btn-hud btn-saffron" onClick={logout}>
                 <LogOut size={15} /> Switch / Logout
               </button>
             </div>
           )}
-        </header>
+        </div>
+      </header>
 
-        {/* Color = Legal Voice Legend */}
+      <main className="hud-shell" style={{ flex: 1, width: '100%' }}>
+        {/* Voice & Authority Legend */}
         <div className="voice-legend">
-          <span className="voice-pill"><span className="voice-dot dot-cyan" /> Arc Cyan = Advocate (You)</span>
-          <span className="voice-pill"><span className="voice-dot dot-marigold" /> Marigold = Court Holding (Ratio)</span>
-          <span className="voice-pill"><span className="voice-dot dot-neem" /> Neem = Verified Indian Statute</span>
-          <span className="voice-pill"><span className="voice-dot dot-gulmohar" /> Gulmohar = Bench Challenge / Counsel / Unsupported Alert</span>
+          <span className="voice-pill"><span className="voice-dot dot-cyan" /> Advocate Submission</span>
+          <span className="voice-pill"><span className="voice-dot dot-marigold" /> Court Holding (Ratio)</span>
+          <span className="voice-pill"><span className="voice-dot dot-neem" /> Verified Indian Statute</span>
+          <span className="voice-pill"><span className="voice-dot dot-gulmohar" /> Bench Challenge / Unverified Alert</span>
         </div>
 
         {!user ? (
-          <div className="hud-card hud-card-accent-cyan" style={{ maxWidth: 580, margin: '36px auto' }}>
+          <div className="hud-card hud-card-accent-gulmohar auth-panel tab-stage">
             <span className="mono-tag tag-cyan">
               <KeyRound size={14} /> JWT AUTHENTICATION &amp; EVALUATOR DEMO LOGINS
             </span>
-            <h2 style={{ margin: '12px 0 6px' }}>Enter the Moot Courtroom</h2>
-            <p style={{ color: 'var(--text-muted)', fontSize: '0.9rem', marginTop: 0 }}>
+            <h2 style={{ margin: '12px 0 6px', fontFamily: 'var(--font-serif)', fontSize: '1.55rem' }}>
+              Enter the Moot Courtroom
+            </h2>
+            <p style={{ color: 'var(--muted)', fontSize: '0.92rem', marginTop: 0 }}>
               1-click demo accounts seed automatically via Argon2 + JWT (Access + Refresh) on Auth Service.
             </p>
 
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, margin: '14px 0 18px' }}>
+            <div className="auth-demo-row">
               {DEMO_USERS.map((d) => (
                 <button
                   key={d.email}
@@ -132,42 +140,53 @@ export const App: React.FC = () => {
                 className={`hud-tab ${activeTab === 'arena' ? 'active' : ''}`}
                 onClick={() => setActiveTab('arena')}
               >
-                <Mic size={16} /> Oral Moot Arena (M1)
+                <Mic size={16} /> Oral Moot Arena
               </button>
               <button
                 className={`hud-tab ${activeTab === 'scanner' ? 'active' : ''}`}
                 onClick={() => setActiveTab('scanner')}
               >
-                <ScanText size={16} /> Judgment Scanner &amp; Video (M1)
+                <ScanText size={16} /> Judgment &amp; Video
               </button>
               <button
                 className={`hud-tab ${activeTab === 'rag' ? 'active' : ''}`}
                 onClick={() => setActiveTab('rag')}
               >
-                <BookOpen size={16} /> Statute-Grounded RAG (M3)
+                <BookOpen size={16} /> Statute RAG
               </button>
               <button
                 className={`hud-tab ${activeTab === 'models' ? 'active' : ''}`}
                 onClick={() => setActiveTab('models')}
               >
-                <Cpu size={16} /> Custom Transformers &amp; QLoRA (M2/M4)
+                <Cpu size={16} /> Transformers &amp; QLoRA
               </button>
               <button
                 className={`hud-tab ${activeTab === 'rbac' ? 'active' : ''}`}
                 onClick={() => setActiveTab('rbac')}
               >
-                <Shield size={16} /> Faculty / Admin &amp; Health
+                <Shield size={16} /> Faculty &amp; Health
               </button>
             </nav>
 
-            {activeTab === 'arena' && <MootArenaTab role={user.role} />}
-            {activeTab === 'scanner' && <ScannerAndVideoTab />}
-            {activeTab === 'rag' && <StatuteRagTab />}
-            {activeTab === 'models' && <TransformersAndFinetuneTab />}
-            {activeTab === 'rbac' && <FacultyAdminTab role={user.role} />}
+            <div key={activeTab} className="tab-stage">
+              {activeTab === 'arena' && <MootArenaTab role={user.role} />}
+              {activeTab === 'scanner' && <ScannerAndVideoTab />}
+              {activeTab === 'rag' && <StatuteRagTab />}
+              {activeTab === 'models' && <TransformersAndFinetuneTab />}
+              {activeTab === 'rbac' && <FacultyAdminTab role={user.role} />}
+            </div>
           </>
         )}
-      </div>
+      </main>
+
+      <footer className="nyaya-footer">
+        <div className="nyaya-footer-inner">
+          <span>
+            <strong style={{ color: 'var(--cream)' }}>NyayaSetu</strong> · Indian Legal Education AI
+          </span>
+          <span>Strict Citation Verification · Zero Fabricated Precedents</span>
+        </div>
+      </footer>
     </div>
   );
 };

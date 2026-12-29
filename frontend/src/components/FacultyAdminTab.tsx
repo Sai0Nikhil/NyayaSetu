@@ -84,12 +84,8 @@ export const FacultyAdminTab: React.FC<Props> = ({ role }) => {
                 <div key={svc} className="metric-tile">
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)' }}>{svc}</div>
                   <div
-                    className="mono-tag"
-                    style={{
-                      marginTop: 6,
-                      background: ok ? 'rgba(47,203,131,0.18)' : 'rgba(255,90,77,0.18)',
-                      color: ok ? 'var(--neem)' : 'var(--gulmohar)',
-                    }}
+                    className={`mono-tag ${ok ? 'tag-neem' : 'tag-gulmohar'}`}
+                    style={{ marginTop: 6 }}
                   >
                     {String(obj?.status || 'unknown').toUpperCase()}
                   </div>
@@ -114,7 +110,7 @@ export const FacultyAdminTab: React.FC<Props> = ({ role }) => {
               <div key={idx} className="paper-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                   <strong>{String(s.student_email || 'Student')}</strong>
-                  <span className="mono-tag tag-cyan" style={{ background: '#141B4D' }}>
+                  <span className="mono-tag tag-cyan">
                     Reasoning {String(s.reasoning_score)}/10 · Structure {String(s.structure_score)}/10 · Citation{' '}
                     {String(s.citation_accuracy)}/10
                   </span>
@@ -134,7 +130,7 @@ export const FacultyAdminTab: React.FC<Props> = ({ role }) => {
         {role === 'admin' ? (
           <form onSubmit={handleAdminUpload} style={{ marginTop: 12, display: 'grid', gap: 10 }}>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 10 }}>
-              <input type="file" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
+              <input type="file" className="hud-file-input" onChange={(e) => setUploadFile(e.target.files?.[0] || null)} />
               <select className="hud-select" value={srcType} onChange={(e) => setSrcType(e.target.value)}>
                 <option value="judgment">Judgment (TXT/PDF)</option>
                 <option value="bare_act">Bare Act (JSON)</option>

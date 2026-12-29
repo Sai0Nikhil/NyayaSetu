@@ -147,10 +147,10 @@ export const MootArenaTab: React.FC<Props> = ({ role }) => {
           <span className="mono-tag tag-gulmohar">
             <Scale size={14} /> BENCH PROPOSITION & CHALLENGE
           </span>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
             <select
               className="hud-select"
-              style={{ width: 'auto' }}
+              style={{ width: 'auto', minWidth: 160 }}
               value={language}
               onChange={(e) => setLanguage(e.target.value)}
               aria-label="Language"
@@ -275,7 +275,7 @@ export const MootArenaTab: React.FC<Props> = ({ role }) => {
                   </div>
                 </div>
 
-                <ul style={{ marginTop: 12, paddingLeft: 18, color: '#e2e8ff' }}>
+                <ul className="feedback-list">
                   {vivaResult.feedback.map((fb, idx) => (
                     <li key={idx} style={{ marginBottom: 4 }}>{fb}</li>
                   ))}
@@ -307,7 +307,7 @@ export const MootArenaTab: React.FC<Props> = ({ role }) => {
                 <p style={{ margin: '0 0 10px' }}>{textResult.explanation}</p>
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                   {textResult.applicable_sections.map((sec) => (
-                    <span key={sec} className="mono-tag tag-neem" style={{ background: '#e5f9ef', color: '#065f46' }}>
+                    <span key={sec} className="mono-tag tag-neem">
                       {sec}
                     </span>
                   ))}
@@ -326,8 +326,8 @@ export const MootArenaTab: React.FC<Props> = ({ role }) => {
         {/* Right Column: Live Proof Rail & Signature Citation Verification Thread */}
         <div className="hud-card hud-card-accent-marigold">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <span className="mono-tag tag-marigold">PROOF RAIL & CITATION THREAD</span>
-            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Court Holdings & Bare Acts</span>
+            <span className="mono-tag tag-marigold">PROOF RAIL &amp; CITATION THREAD</span>
+            <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>Court Holdings &amp; Bare Acts</span>
           </div>
 
           {threadChecks.length === 0 ? (
@@ -365,10 +365,10 @@ export const MootArenaTab: React.FC<Props> = ({ role }) => {
               return (
                 <div key={ch.chunk_id} className={`paper-card ${cls}`}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap', marginBottom: 6 }}>
-                    <span className={`mono-tag ${tagCls}`} style={{ background: '#141B4D' }}>
+                    <span className={`mono-tag ${tagCls}`}>
                       {ch.speaker_role.toUpperCase()}
                     </span>
-                    <span className="mono-tag tag-cyan" style={{ background: '#141B4D' }}>
+                    <span className="mono-tag tag-cyan">
                       {ch.citation_ref}
                     </span>
                   </div>

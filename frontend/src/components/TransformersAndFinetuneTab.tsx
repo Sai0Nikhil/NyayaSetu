@@ -184,7 +184,7 @@ export const TransformersAndFinetuneTab: React.FC = () => {
         <span className="mono-tag tag-marigold">
           <GitCompare size={14} /> MODULE 4: OFFLINE QWEN3-1.7B (APACHE-2.0) — BASE VS. QLORA FINE-TUNED DEMO
         </span>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginTop: 12 }}>
+        <div className="split-2" style={{ marginTop: 12 }}>
           <input className="hud-input" value={m4Topic} onChange={(e) => setM4Topic(e.target.value)} placeholder="Topic" />
           <input className="hud-input" value={m4Statute} onChange={(e) => setM4Statute(e.target.value)} placeholder="Statute(s)" />
         </div>
@@ -217,7 +217,7 @@ export const TransformersAndFinetuneTab: React.FC = () => {
         {m4Cmp && (
           <div className="arena-grid" style={{ marginTop: 14 }}>
             <div className="paper-card challenge">
-              <span className="mono-tag tag-gulmohar" style={{ background: '#141B4D' }}>
+              <span className="mono-tag tag-gulmohar" style={{ marginBottom: 8 }}>
                 BASE QWEN3-1.7B (Score: {m4Cmp.base_critique.faculty_rubric_score}/10)
               </span>
               <p><strong>Strengths:</strong> {m4Cmp.base_critique.strengths.join(' • ')}</p>
@@ -225,7 +225,7 @@ export const TransformersAndFinetuneTab: React.FC = () => {
               <p style={{ margin: 0 }}><strong>Missing Precedent:</strong> {m4Cmp.base_critique.missing_precedent}</p>
             </div>
             <div className="paper-card statute">
-              <span className="mono-tag tag-neem" style={{ background: '#141B4D' }}>
+              <span className="mono-tag tag-neem" style={{ marginBottom: 8 }}>
                 QLORA FINE-TUNED (Score: {m4Cmp.finetuned_critique.faculty_rubric_score}/10)
               </span>
               <p><strong>Strengths:</strong> {m4Cmp.finetuned_critique.strengths.join(' • ')}</p>

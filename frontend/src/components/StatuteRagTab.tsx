@@ -46,8 +46,8 @@ export const StatuteRagTab: React.FC = () => {
             value={question}
             onChange={(e) => setQuestion(e.target.value)}
           />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center' }}>
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
+          <div className="rag-controls-bar">
+            <label className="rag-filter-label">
               <Calendar size={15} /> Offence Date:
               <input
                 type="date"
@@ -58,7 +58,7 @@ export const StatuteRagTab: React.FC = () => {
               />
             </label>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
+            <label className="rag-filter-label">
               Voice Purity:
               <select
                 className="hud-select"
@@ -66,20 +66,20 @@ export const StatuteRagTab: React.FC = () => {
                 value={speakerFilter}
                 onChange={(e) => setSpeakerFilter(e.target.value as typeof speakerFilter)}
               >
-                <option value="court_and_statute">Court Holdings & Statutes Only (Voice-Pure)</option>
+                <option value="court_and_statute">Court Holdings &amp; Statutes Only (Voice-Pure)</option>
                 <option value="all">Include Counsel Submissions</option>
                 <option value="counsel_only">Opposing Counsel Submissions Only</option>
               </select>
             </label>
 
-            <label style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.85rem' }}>
+            <label className="rag-filter-label">
               Top-K:
               <input
                 type="number"
                 min={1}
                 max={10}
                 className="hud-input"
-                style={{ width: 70 }}
+                style={{ width: 76 }}
                 value={topK}
                 onChange={(e) => setTopK(Number(e.target.value))}
               />
@@ -143,7 +143,7 @@ export const StatuteRagTab: React.FC = () => {
                       {c.file_format.toUpperCase()} · {c.code_era}
                     </span>
                   </div>
-                  <div style={{ fontSize: '0.85rem', color: '#e4ebff' }}>{c.text}</div>
+                  <div className="chunk-text">{c.text}</div>
                 </div>
               ))}
             </div>

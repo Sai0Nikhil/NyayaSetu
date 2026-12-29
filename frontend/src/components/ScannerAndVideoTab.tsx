@@ -59,6 +59,7 @@ export const ScannerAndVideoTab: React.FC = () => {
           {scanning && <div className="scanner-beam" />}
           <input
             type="file"
+            className="hud-file-input"
             accept="image/*,.pdf"
             onChange={(e) => {
               const f = e.target.files?.[0] || null;
@@ -75,7 +76,7 @@ export const ScannerAndVideoTab: React.FC = () => {
             <img
               src={previewUrl}
               alt="Scanned judgment preview"
-              style={{ maxHeight: 220, marginTop: 12, borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)' }}
+              style={{ maxHeight: 220, maxWidth: '100%', marginTop: 12, borderRadius: 8, border: '1px solid var(--line-strong)' }}
             />
           )}
           <div style={{ marginTop: 12 }}>
@@ -111,7 +112,7 @@ export const ScannerAndVideoTab: React.FC = () => {
       {/* Court-Procedure Video Lecture Clip */}
       <div className="hud-card hud-card-accent-cyan">
         <span className="mono-tag tag-cyan">
-          <Video size={14} /> MODULE 1: PROCEDURE LECTURE VIDEO & MCQS
+          <Video size={14} /> MODULE 1: PROCEDURE LECTURE VIDEO &amp; MCQS
         </span>
         <p style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
           Upload an Indian court-procedure lecture clip (MP4/WebM). Audio is extracted via FFmpeg and MCQs are anchored to real transcript timestamps.
@@ -120,6 +121,7 @@ export const ScannerAndVideoTab: React.FC = () => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <input
             type="file"
+            className="hud-file-input"
             accept="video/*"
             onChange={(e) => setVidFile(e.target.files?.[0] || null)}
           />
@@ -147,7 +149,7 @@ export const ScannerAndVideoTab: React.FC = () => {
                     </strong>
                     <span className="mono-tag tag-cyan">{m.timestamp}</span>
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+                  <div className="mcq-options-grid">
                     {m.options.map((opt) => {
                       const isCorrect = opt === m.answer;
                       const show = chosen !== undefined;
