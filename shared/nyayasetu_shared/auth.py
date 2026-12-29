@@ -49,10 +49,10 @@ def decode_access_token(token: str) -> CurrentUser:
             detail="Token is not an access token.",
         )
 
-    role = payload.get("role")
+    role = payload.get("role", "user")
     user_id = payload.get("sub")
     email = payload.get("email", "")
-    if role not in ("student", "faculty", "admin") or not user_id:
+    if role not in ("user", "student", "faculty", "admin") or not user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Token missing required identity or role claim.",

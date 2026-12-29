@@ -1,8 +1,9 @@
-"""Auth Service: Argon2 password hashing, JWT access/refresh tokens, MongoDB user store, and demo seeding."""
+"""Auth Service: Public Sign Up, Login, Argon2 password hashing, JWT tokens, and MongoDB user store."""
 
 from __future__ import annotations
 
 import os
+import re
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timedelta, timezone
@@ -18,12 +19,14 @@ from nyayasetu_shared.errors import register_json_error_handlers
 from nyayasetu_shared.schemas import (
     LoginRequest,
     RefreshRequest,
+    SignupRequest,
     TokenPair,
     UserPublic,
     UserRole,
 )
 
 password_hash = PasswordHash.recommended()
+EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
 
 class _InMemoryCollection:
@@ -41,13 +44,6 @@ class _InMemoryCollection:
     async def insert_one(self, doc: dict[str, Any]) -> None:
         self._docs.append(dict(doc))
 
-    async def update_one(self, query: dict[str, Any], update: dict[str, Any]) -> None:
-        for doc in self._docs:
-            if all(doc.get(k) == v for k, v in query.items()):
-                if "$set" in update:
-                    doc.update(update["$set"])
-                return
-
 
 class _InMemoryDB:
     def __init__(self) -> None:
@@ -63,7 +59,7 @@ class AuthSettings:
     def __init__(self) -> None:
         self.jwt_secret = os.getenv("JWT_SECRET_KEY", "dev-insecure-secret-change-in-production")
         self.jwt_algorithm = os.getenv("JWT_ALGORITHM", "HS256")
-        self.access_minutes = int(os.getenv("JWT_ACCESS_EXPIRE_MINUTES", "15"))
+        self.access_minutes = int(os.getenv("JWT_ACCESS_EXPIRE_MINUTES", "60"))
         self.refresh_days = int(os.getenv("JWT_REFRESH_EXPIRE_DAYS", "7"))
         self.mongo_uri = os.getenv("MONGO_URI", "mongodb://mongodb:27017")
         self.mongo_db = os.getenv("MONGO_DB_NAME", "nyayasetu")
@@ -98,7 +94,7 @@ def _create_token(*, user_id: str, email: str, role: UserRole, token_type: str, 
 def _issue_token_pair(user_doc: dict[str, Any]) -> TokenPair:
     user_id = str(user_doc["user_id"])
     email = str(user_doc["email"])
-    role: UserRole = user_doc["role"]
+    role: UserRole = user_doc.get("role", "user")
     access_ttl = timedelta(minutes=settings.access_minutes)
     refresh_ttl = timedelta(days=settings.refresh_days)
 
@@ -129,44 +125,6 @@ def _issue_token_pair(user_doc: dict[str, Any]) -> TokenPair:
     )
 
 
-async def seed_demo_users(db: AsyncIOMotorDatabase | _InMemoryDB) -> None:
-    """Seed student, faculty, and admin demo credentials if not already present."""
-    demos = [
-        (
-            os.getenv("DEMO_STUDENT_EMAIL", "student@nyayasetu.in"),
-            os.getenv("DEMO_STUDENT_PASSWORD", "Student@2026"),
-            "Aarav Sharma (LL.B. Moot Scholar)",
-            "student",
-        ),
-        (
-            os.getenv("DEMO_FACULTY_EMAIL", "faculty@nyayasetu.in"),
-            os.getenv("DEMO_FACULTY_PASSWORD", "Faculty@2026"),
-            "Prof. Meera Deshmukh (Moot Bench Faculty)",
-            "faculty",
-        ),
-        (
-            os.getenv("DEMO_ADMIN_EMAIL", "admin@nyayasetu.in"),
-            os.getenv("DEMO_ADMIN_PASSWORD", "Admin@2026"),
-            "Vikram Rao (NyayaSetu Admin)",
-            "admin",
-        ),
-    ]
-    users_col = db["users"]
-    for email, raw_pw, full_name, role in demos:
-        existing = await users_col.find_one({"email": email})
-        if existing is None:
-            await users_col.insert_one(
-                {
-                    "user_id": str(uuid.uuid4()),
-                    "email": email,
-                    "full_name": full_name,
-                    "role": role,
-                    "password_hash": password_hash.hash(raw_pw),
-                    "created_at": datetime.now(timezone.utc).isoformat(),
-                }
-            )
-
-
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     global _mongo_client, _db
@@ -175,7 +133,6 @@ async def lifespan(_app: FastAPI):
     else:
         _mongo_client = AsyncIOMotorClient(settings.mongo_uri, serverSelectionTimeoutMS=5000)
         _db = _mongo_client[settings.mongo_db]
-    await seed_demo_users(_db)
     yield
     if _mongo_client is not None:
         _mongo_client.close()
@@ -183,7 +140,7 @@ async def lifespan(_app: FastAPI):
 
 app = FastAPI(
     title="NyayaSetu Auth Service",
-    version="0.1.0",
+    version="0.2.0",
     lifespan=lifespan,
 )
 register_json_error_handlers(app)
@@ -192,6 +149,42 @@ register_json_error_handlers(app)
 @app.get("/health")
 async def health() -> dict[str, str]:
     return {"status": "ok", "service": "auth-service"}
+
+
+@app.post("/auth/signup", response_model=TokenPair, status_code=status.HTTP_201_CREATED)
+async def signup(body: SignupRequest) -> TokenPair:
+    """Register a new user account and immediately return JWT access & refresh tokens."""
+    email = body.email.strip().lower()
+    full_name = body.full_name.strip()
+    if not EMAIL_RE.match(email):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Please enter a valid email address.",
+        )
+    if not full_name:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail="Full name cannot be blank.",
+        )
+
+    db = get_db()
+    existing = await db["users"].find_one({"email": email})
+    if existing is not None:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="An account with this email already exists. Please log in instead.",
+        )
+
+    user_doc: dict[str, Any] = {
+        "user_id": str(uuid.uuid4()),
+        "email": email,
+        "full_name": full_name,
+        "role": "user",
+        "password_hash": password_hash.hash(body.password),
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
+    await db["users"].insert_one(user_doc)
+    return _issue_token_pair(user_doc)
 
 
 @app.post("/auth/login", response_model=TokenPair)
@@ -251,5 +244,5 @@ async def me(current_user: CurrentUser = Depends(get_current_user)) -> UserPubli
         id=str(user_doc["user_id"]),
         email=str(user_doc["email"]),
         full_name=str(user_doc["full_name"]),
-        role=user_doc["role"],
+        role=user_doc.get("role", "user"),
     )

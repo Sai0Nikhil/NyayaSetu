@@ -1,0 +1,493 @@
+"""NyayaSetu Case Engine: Dual-Engine Indian Legal Case Finder (NyayaSetu Local AI vs. Gemini) & Judgment Downloader."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+import time
+from contextlib import asynccontextmanager
+from pathlib import Path
+from typing import Any, Optional
+
+import fitz
+import numpy as np
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response, status
+from fastembed import TextEmbedding
+
+from nyayasetu_shared.auth import CurrentUser, get_current_user
+from nyayasetu_shared.errors import register_json_error_handlers
+from nyayasetu_shared.schemas import (
+    CaseSearchRequest,
+    CaseSearchResponse,
+    CorpusStatsResponse,
+    CourtCaseDossier,
+    StatuteMatch,
+)
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = Path(os.getenv("CASES_DATA_DIR", str(ROOT / "data" / "cases")))
+SQLITE_PATH = DATA_DIR / "sc_cases.sqlite"
+EMB_PATH = DATA_DIR / "sc_embeddings.npy"
+IDS_PATH = DATA_DIR / "sc_case_ids.json"
+EMBED_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
+
+_STOPWORDS = frozenset(
+    {
+        "the", "and", "for", "with", "that", "this", "from", "have", "what", "which", "who",
+        "when", "where", "how", "about", "into", "under", "was", "were", "are", "is", "can",
+        "you", "my", "our", "case", "court", "law", "legal", "please", "tell", "find", "give",
+        "problem", "issue", "related", "indian", "india", "someone", "person",
+    }
+)
+
+
+class CaseStore:
+    def __init__(self) -> None:
+        self.conn: sqlite3.Connection | None = None
+        self.embeddings: np.ndarray | None = None
+        self.case_ids: list[str] = []
+        self.embedder: TextEmbedding | None = None
+        self.total_judgments: int = 0
+        self.total_statutes: int = 0
+        self.years_covered: str = "1948–2024"
+
+    def load(self) -> None:
+        if not SQLITE_PATH.exists():
+            raise RuntimeError(f"Case index not found at {SQLITE_PATH}. Run build_case_index.py first.")
+        self.conn = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
+        self.conn.row_factory = sqlite3.Row
+
+        cur = self.conn.execute("SELECT COUNT(*), MIN(judgment_year), MAX(judgment_year) FROM cases")
+        cnt, y_min, y_max = cur.fetchone()
+        self.total_judgments = int(cnt or 0)
+        if y_min and y_max:
+            self.years_covered = f"{y_min}–{y_max}"
+
+        self.total_statutes = int(self.conn.execute("SELECT COUNT(*) FROM statutes").fetchone()[0] or 0)
+
+        if EMB_PATH.exists() and IDS_PATH.exists():
+            self.embeddings = np.load(EMB_PATH).astype(np.float32)
+            self.case_ids = json.loads(IDS_PATH.read_text(encoding="utf-8"))
+        self.embedder = TextEmbedding(model_name=EMBED_MODEL)
+
+    def close(self) -> None:
+        if self.conn is not None:
+            self.conn.close()
+            self.conn = None
+
+
+store = CaseStore()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    if os.getenv("CASE_ENGINE_SKIP_LOAD", "false").lower() != "true":
+        store.load()
+    yield
+    store.close()
+
+
+app = FastAPI(title="NyayaSetu Case Engine", version="0.2.0", lifespan=lifespan)
+register_json_error_handlers(app)
+
+
+def _tokenize_query(text: str) -> list[str]:
+    raw = re.findall(r"[A-Za-z0-9]{2,}", text.lower())
+    out: list[str] = []
+    seen: set[str] = set()
+    for tok in raw:
+        if tok not in _STOPWORDS and tok not in seen:
+            seen.add(tok)
+            out.append(tok)
+    return out[:14]
+
+
+def _match_statutes(conn: sqlite3.Connection, query: str, limit: int = 5) -> list[StatuteMatch]:
+    tokens = _tokenize_query(query)
+    if not tokens:
+        return []
+    rows = conn.execute("SELECT section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
+    scored: list[tuple[float, sqlite3.Row]] = []
+    q_nums = set(re.findall(r"\b\d+[a-z]?\b", query.lower()))
+    token_res = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in tokens]
+    for r in rows:
+        blob = r["search_blob"]
+        sec_low = r["section"].lower()
+        title_low = r["title"].lower()
+        hits = sum(1.0 for _, pat in token_res if pat.search(blob))
+        title_hits = sum(1.5 for _, pat in token_res if pat.search(title_low))
+        score = hits + title_hits
+        for n in q_nums:
+            if re.search(rf"\b{re.escape(n)}\b", sec_low):
+                score += 3.0
+        # Require either exact section/title match or >=2 distinct keyword hits to avoid noisy statutes
+        if score >= 2.0 or title_hits >= 1.5:
+            scored.append((score, r))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return [
+        StatuteMatch(
+            section=r["section"],
+            act_name=r["act_name"],
+            title=r["title"],
+            summary=r["summary"],
+            era=r["era"],
+        )
+        for _, r in scored[:limit]
+    ]
+
+
+def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDossier:
+    cid = row["case_id"]
+    try:
+        secs = json.loads(row["sections_cited"] or "[]")
+    except ValueError:
+        secs = []
+    clean_holdings = re.sub(r"^[%#*_`\s]+", "", str(row["holdings"] or "")).strip()
+    return CourtCaseDossier(
+        case_id=cid,
+        case_title=row["case_title"],
+        file_number=row["file_number"],
+        court=row["court"],
+        judgment_year=row["judgment_year"],
+        years_elapsed=row["years_elapsed"],
+        timeline=row["timeline"],
+        judge=row["judge"],
+        petitioner=row["petitioner"],
+        respondent=row["respondent"],
+        petitioner_counsel=row["petitioner_counsel"],
+        respondent_counsel=row["respondent_counsel"],
+        forwardings=row["forwardings"],
+        sections_cited=secs,
+        holdings=clean_holdings,
+        source_label=row["source_label"],
+        download_txt_url=f"/api/cases/{cid}/download?format=txt",
+        download_pdf_url=f"/api/cases/{cid}/download?format=pdf",
+        relevance_score=round(float(score), 4) if score is not None else None,
+    )
+
+
+def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
+    t0 = time.perf_counter()
+    if store.conn is None:
+        raise HTTPException(status_code=503, detail="Local legal corpus is not loaded.")
+
+    tokens = _tokenize_query(query)
+    rrf: dict[int, float] = {}
+
+    # 1. Dense semantic ranking across all indexed Supreme Court judgments
+    if store.embeddings is not None and store.embedder is not None and len(store.embeddings) > 0:
+        q_vec = next(store.embedder.embed([query])).astype(np.float32)
+        norm = np.linalg.norm(q_vec)
+        if norm > 0:
+            q_vec /= norm
+        sims = store.embeddings @ q_vec
+        cand_k = min(80, len(sims))
+        top_dense = np.argpartition(-sims, cand_k - 1)[:cand_k]
+        top_dense = top_dense[np.argsort(-sims[top_dense])]
+        for rank, idx in enumerate(top_dense):
+            rrf[int(idx)] = rrf.get(int(idx), 0.0) + 1.0 / (45.0 + rank)
+
+    # 2. Lexical FTS5 ranking
+    if tokens:
+        fts_expr = " OR ".join(f'"{t}"' for t in tokens)
+        try:
+            fts_rows = store.conn.execute(
+                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 80",
+                (fts_expr,),
+            ).fetchall()
+            for rank, fr in enumerate(fts_rows):
+                rid = int(fr[0])
+                rrf[rid] = rrf.get(rid, 0.0) + 1.0 / (45.0 + rank)
+        except sqlite3.OperationalError:
+            pass
+
+    # Small priority boost for curated landmark modern authorities when directly matched
+    for rid in list(rrf.keys()):
+        if rid < 10:
+            rrf[rid] *= 1.15
+
+    ranked_ids = [rid for rid, _ in sorted(rrf.items(), key=lambda x: x[1], reverse=True)[:top_k]]
+    dossiers: list[CourtCaseDossier] = []
+    if ranked_ids:
+        placeholders = ",".join("?" for _ in ranked_ids)
+        rows = store.conn.execute(
+            f"SELECT * FROM cases WHERE row_idx IN ({placeholders})",
+            ranked_ids,
+        ).fetchall()
+        row_map = {int(r["row_idx"]): r for r in rows}
+        for rid in ranked_ids:
+            if rid in row_map:
+                dossiers.append(_row_to_dossier(row_map[rid], score=rrf[rid]))
+
+    statutes = _match_statutes(store.conn, query, limit=5)
+    applicable_sections: list[str] = []
+    seen_sec: set[str] = set()
+    for st in statutes:
+        if st.section not in seen_sec:
+            seen_sec.add(st.section)
+            applicable_sections.append(st.section)
+    for d in dossiers[:3]:
+        for s in d.sections_cited:
+            if s not in seen_sec and len(applicable_sections) < 10:
+                seen_sec.add(s)
+                applicable_sections.append(s)
+
+    if statutes or dossiers:
+        stat_part = (
+            f"Matched {len(statutes)} statutory provisions ({', '.join(s.section for s in statutes[:3])}). "
+            if statutes
+            else ""
+        )
+        case_part = (
+            f"Retrieved {len(dossiers)} verified Supreme Court case dossiers from {store.total_judgments:,} indexed Indian judgments "
+            f"(spanning {store.years_covered}), led by {dossiers[0].case_title}"
+            + (f" [{dossiers[0].file_number}]" if dossiers[0].file_number else "")
+            + "."
+            if dossiers
+            else "No matching court precedents found in the local archive."
+        )
+        analysis = f"{stat_part}{case_part}"
+    else:
+        analysis = "No close statutory or Supreme Court matches were found. Try describing the offence, section number, or dispute type."
+
+    latency_ms = int((time.perf_counter() - t0) * 1000)
+    return CaseSearchResponse(
+        engine="nyayasetu",
+        query=query,
+        analysis=analysis,
+        applicable_sections=applicable_sections,
+        statutes=statutes,
+        cases=dossiers,
+        total_sources_searched=store.total_judgments + store.total_statutes,
+        downloadable_papers_count=len(dossiers),
+        latency_ms=latency_ms,
+    )
+
+
+def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResponse:
+    t0 = time.perf_counter()
+    from google import genai
+    from google.genai import types
+
+    client = genai.Client(api_key=api_key)
+    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    prompt = (
+        "You are an Indian legal AI assistant. For the user's legal problem below, return STRICT JSON "
+        "matching this exact shape:\n"
+        "{\n"
+        '  "analysis": "concise plain-English explanation of applicable Indian law",\n'
+        '  "applicable_sections": ["Section / Article ..."],\n'
+        '  "cases": [\n'
+        "    {\n"
+        '      "case_title": "Party A v. Party B",\n'
+        '      "file_number": "case number or null",\n'
+        '      "court": "Supreme Court of India / High Court",\n'
+        '      "judgment_year": 2020,\n'
+        '      "years_elapsed": null,\n'
+        '      "timeline": "filing year -> decision year if known",\n'
+        '      "judge": "Judge name(s) or null",\n'
+        '      "petitioner": "Petitioner or null",\n'
+        '      "respondent": "Respondent or null",\n'
+        '      "petitioner_counsel": "Counsel if well known or null",\n'
+        '      "respondent_counsel": "Counsel if well known or null",\n'
+        '      "forwardings": "Lower court appeal chain or null",\n'
+        '      "sections_cited": ["Section ..."],\n'
+        '      "holdings": "Key holding / ratio"\n'
+        "    }\n"
+        "  ]\n"
+        "}\n"
+        "Rules: 100% Indian law only (Constitution, BNS/BNSS/BSA 2023, IPC/CrPC/IEA, Indian courts). "
+        "If exact file numbers, judges, or lawyer names are uncertain, set them to null rather than guessing.\n\n"
+        f"USER PROBLEM:\n{query}\nReturn up to {min(top_k, 5)} landmark cases."
+    )
+    resp = client.models.generate_content(
+        model=model_name,
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="application/json",
+            temperature=0.2,
+        ),
+    )
+    raw = (resp.text or "").strip()
+    try:
+        parsed = json.loads(raw)
+    except ValueError as exc:
+        raise HTTPException(status_code=502, detail=f"Gemini returned invalid JSON: {exc}") from exc
+
+    cases_out: list[CourtCaseDossier] = []
+    for i, item in enumerate(parsed.get("cases") or []):
+        cases_out.append(
+            CourtCaseDossier(
+                case_id=f"gemini_ref_{i}",
+                case_title=str(item.get("case_title") or "Indian Precedent"),
+                file_number=item.get("file_number"),
+                court=str(item.get("court") or "Indian Court"),
+                judgment_year=item.get("judgment_year"),
+                years_elapsed=item.get("years_elapsed"),
+                timeline=item.get("timeline"),
+                judge=item.get("judge"),
+                petitioner=item.get("petitioner"),
+                respondent=item.get("respondent"),
+                petitioner_counsel=item.get("petitioner_counsel"),
+                respondent_counsel=item.get("respondent_counsel"),
+                forwardings=item.get("forwardings"),
+                sections_cited=[str(s) for s in (item.get("sections_cited") or [])],
+                holdings=str(item.get("holdings") or ""),
+                source_label="Gemini Parametric Cloud Knowledge (No local PDF archive)",
+                download_txt_url=None,
+                download_pdf_url=None,
+            )
+        )
+
+    return CaseSearchResponse(
+        engine="gemini",
+        query=query,
+        analysis=str(parsed.get("analysis") or ""),
+        applicable_sections=[str(s) for s in (parsed.get("applicable_sections") or [])],
+        statutes=[],
+        cases=cases_out,
+        total_sources_searched=0,
+        downloadable_papers_count=0,
+        latency_ms=int((time.perf_counter() - t0) * 1000),
+        notice=f"Generated by Google {model_name}. Cloud answers do not attach verifiable downloadable court judgment files — switch to NyayaSetu Local AI to download verified Supreme Court PDFs.",
+    )
+
+
+@app.get("/health")
+async def health() -> dict[str, Any]:
+    return {
+        "status": "ok",
+        "service": "case-engine",
+        "indexed_judgments": store.total_judgments,
+        "indexed_statutes": store.total_statutes,
+    }
+
+
+@app.get("/corpus/stats", response_model=CorpusStatsResponse)
+async def corpus_stats() -> CorpusStatsResponse:
+    return CorpusStatsResponse(
+        total_judgments=store.total_judgments,
+        total_statute_sections=store.total_statutes,
+        total_downloadable_files=store.total_judgments,
+        years_covered=store.years_covered,
+        gemini_configured=bool(os.getenv("GEMINI_API_KEY", "").strip()),
+    )
+
+
+@app.post("/search/nyayasetu", response_model=CaseSearchResponse)
+async def search_nyayasetu_endpoint(
+    body: CaseSearchRequest,
+    _user: CurrentUser = Depends(get_current_user),
+) -> CaseSearchResponse:
+    return search_local_nyayasetu(body.query, body.top_k)
+
+
+@app.post("/search/gemini", response_model=CaseSearchResponse)
+async def search_gemini_endpoint(
+    body: CaseSearchRequest,
+    _user: CurrentUser = Depends(get_current_user),
+    x_gemini_api_key: Optional[str] = Header(default=None),
+) -> CaseSearchResponse:
+    key = (x_gemini_api_key or os.getenv("GEMINI_API_KEY", "")).strip()
+    if not key:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="GEMINI_API_KEY is not configured on the server. Paste a Gemini API key in Gemini mode or set GEMINI_API_KEY in .env.",
+        )
+    try:
+        return _search_gemini_cloud(body.query, body.top_k, key)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        raise HTTPException(status_code=502, detail=f"Gemini API error: {exc}") from exc
+
+
+def _build_pdf_bytes(row: sqlite3.Row) -> bytes:
+    doc = fitz.open()
+    meta_lines = [
+        f"NYAYASETU VERIFIED COURT CASE PAPER — {row['case_id']}",
+        "=" * 72,
+        f"Case Title:        {row['case_title']}",
+        f"File / Case No.:   {row['file_number'] or 'See judgment text'}",
+        f"Court:             {row['court']}",
+        f"Judgment Year:     {row['judgment_year'] or 'See text'}"
+        + (f" ({row['years_elapsed']} yrs span)" if row["years_elapsed"] else ""),
+        f"Timeline:          {row['timeline'] or 'N/A'}",
+        f"Hon'ble Judge(s):  {row['judge'] or 'See judgment text'}",
+        f"Petitioner:        {row['petitioner'] or 'See judgment text'}",
+        f"Petitioner Counsel:{row['petitioner_counsel'] or 'See judgment text'}",
+        f"Respondent:        {row['respondent'] or 'See judgment text'}",
+        f"Respondent Counsel:{row['respondent_counsel'] or 'See judgment text'}",
+        f"Forwardings:       {row['forwardings'] or 'N/A'}",
+        "=" * 72,
+        "",
+        "HOLDINGS / SUMMARY:",
+        row["holdings"],
+        "",
+        "=" * 72,
+        "FULL JUDGMENT TEXT:",
+        "",
+        row["full_text"],
+    ]
+    full_str = "\n".join(meta_lines)
+    # Word-wrap cleanly into paginated A4 PDF pages
+    import textwrap
+
+    wrapped: list[str] = []
+    for para in full_str.splitlines():
+        if not para.strip():
+            wrapped.append("")
+        else:
+            wrapped.extend(textwrap.wrap(para, width=92))
+
+    lines_per_page = 56
+    for i in range(0, len(wrapped), lines_per_page):
+        page = doc.new_page(width=595, height=842)
+        chunk_txt = "\n".join(wrapped[i : i + lines_per_page])
+        page.insert_text((44, 48), chunk_txt, fontsize=9.2, fontname="helv")
+
+    return doc.tobytes()
+
+
+@app.get("/cases/{case_id}/download")
+async def download_case(
+    case_id: str,
+    format: str = Query(default="pdf", pattern="^(pdf|txt)$"),
+) -> Response:
+    if store.conn is None:
+        raise HTTPException(status_code=503, detail="Case store unavailable.")
+    row = store.conn.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
+
+    safe_name = re.sub(r"[^A-Za-z0-9._-]+", "_", case_id)
+    if format == "txt":
+        body = (
+            f"NYAYASETU VERIFIED COURT CASE PAPER ({row['case_id']})\n"
+            f"Case Title: {row['case_title']}\n"
+            f"File Number: {row['file_number'] or 'N/A'}\n"
+            f"Court: {row['court']}\n"
+            f"Year / Timeline: {row['timeline'] or row['judgment_year'] or 'N/A'}\n"
+            f"Judge(s): {row['judge'] or 'See text'}\n"
+            f"Petitioner: {row['petitioner'] or 'See text'} | Counsel: {row['petitioner_counsel'] or 'See text'}\n"
+            f"Respondent: {row['respondent'] or 'See text'} | Counsel: {row['respondent_counsel'] or 'See text'}\n"
+            f"Forwardings / Lower Courts: {row['forwardings'] or 'N/A'}\n"
+            f"Holdings: {row['holdings']}\n"
+            + ("=" * 80)
+            + "\n\n"
+            + row["full_text"]
+        )
+        return Response(
+            content=body.encode("utf-8"),
+            media_type="text/plain; charset=utf-8",
+            headers={"Content-Disposition": f'attachment; filename="{safe_name}.txt"'},
+        )
+
+    pdf_bytes = _build_pdf_bytes(row)
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={"Content-Disposition": f'attachment; filename="{safe_name}.pdf"'},
+    )

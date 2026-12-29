@@ -12,19 +12,6 @@ services:
       timeout: 5s
       retries: 5
 
-  chromadb:
-    image: chromadb/chroma:1.5.9
-    restart: unless-stopped
-    volumes:
-      - chroma_data:/data
-    networks:
-      - nyaya_private
-    healthcheck:
-      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 && printf \"GET /api/v2/heartbeat HTTP/1.0\\r\\nHost: localhost\\r\\n\\r\\n\" >&3 && grep -q heartbeat <&3'"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
   auth-service:
     build:
       context: .
@@ -35,6 +22,7 @@ services:
         required: false
     environment:
       - MONGO_URI=mongodb://mongodb:27017
+      - MONGO_DB_NAME=nyayasetu
     depends_on:
       mongodb:
         condition: service_healthy
@@ -46,103 +34,22 @@ services:
       timeout: 5s
       retries: 5
 
-  audio-viva-worker:
+  case-engine:
     build:
       context: .
-      dockerfile: services/audio_viva_worker/Dockerfile
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    networks:
-      - nyaya_private
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8006/health')\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  module1-service:
-    build:
-      context: .
-      dockerfile: services/module1_multimodal/Dockerfile
+      dockerfile: services/case_engine/Dockerfile
     restart: unless-stopped
     env_file:
       - path: .env
         required: false
     environment:
-      - MONGO_URI=mongodb://mongodb:27017
-      - AUDIO_WORKER_URL=http://audio-viva-worker:8006
-      - MODULE3_SERVICE_URL=http://module3-service:8004
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      audio-viva-worker:
-        condition: service_healthy
-    networks:
-      - nyaya_private
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8002/health')\""]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-
-  module2-service:
-    build:
-      context: .
-      dockerfile: services/module2_transformers/Dockerfile
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    networks:
-      - nyaya_private
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8003/health')\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  module3-service:
-    build:
-      context: .
-      dockerfile: services/module3_rag/Dockerfile
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - CHROMA_HOST=chromadb
-      - CHROMA_PORT=8000
-      - CORPUS_DIR=/app/data/corpus
-    depends_on:
-      chromadb:
-        condition: service_healthy
+      - CASES_DATA_DIR=/app/data/cases
+      - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
     networks:
       - nyaya_private
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8004/health')\""]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-
-  module4-service:
-    build:
-      context: .
-      dockerfile: services/module4_finetuned/Dockerfile
-    restart: unless-stopped
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      - HF_HOME=/root/.cache/huggingface
-    volumes:
-      - hf_cache:/root/.cache/huggingface
-    networks:
-      - nyaya_private
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8005/health')\""]
-      interval: 15s
+      interval: 10s
       timeout: 5s
       retries: 5
 
@@ -154,8 +61,8 @@ services:
     networks:
       - nyaya_private
     healthcheck:
-      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:80/ > /dev/null 2>&1 || exit 1"]
-      interval: 15s
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
       timeout: 5s
       retries: 5
 
@@ -169,18 +76,14 @@ services:
         required: false
     environment:
       - AUTH_SERVICE_URL=http://auth-service:8001
-      - MODULE1_SERVICE_URL=http://module1-service:8002
-      - MODULE2_SERVICE_URL=http://module2-service:8003
-      - MODULE3_SERVICE_URL=http://module3-service:8004
-      - MODULE4_SERVICE_URL=http://module4-service:8005
-      - AUDIO_WORKER_URL=http://audio-viva-worker:8006
+      - CASE_ENGINE_URL=http://case-engine:8004
       - FRONTEND_URL=http://frontend:80
     ports:
       - "80:8000"
     depends_on:
       auth-service:
         condition: service_healthy
-      module1-service:
+      case-engine:
         condition: service_healthy
       frontend:
         condition: service_healthy
@@ -192,11 +95,9 @@ services:
       timeout: 5s
       retries: 5
 
-volumes:
-  mongo_data:
-  chroma_data:
-  hf_cache:
-
 networks:
   nyaya_private:
     driver: bridge
+
+volumes:
+  mongo_data:

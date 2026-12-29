@@ -1,12 +1,10 @@
-/** NyayaSetu API Client with JWT access/refresh handling and typed Module 1-4 calls. */
-
-export type UserRole = 'student' | 'faculty' | 'admin';
+/** NyayaSetu API Client: Public Sign Up / Log In, Dual-Engine Case Finder (NyayaSetu AI vs Gemini), and Case Downloads. */
 
 export interface UserPublic {
   id: string;
   email: string;
   full_name: string;
-  role: UserRole;
+  role: string;
 }
 
 export interface TokenPair {
@@ -17,59 +15,55 @@ export interface TokenPair {
   user: UserPublic;
 }
 
-export interface TextQueryResponse {
-  explanation: string;
-  applicable_sections: string[];
-  landmark_case: string;
-  memory_hook: string;
-}
-
-export interface AudioEvaluationResponse {
-  transcript: string;
-  reasoning_score: number;
-  structure_score: number;
-  citation_accuracy: number;
-  feedback: string[];
-}
-
-export interface VideoLectureResponse {
-  summary: string;
-  mcqs: Array<{
-    question: string;
-    options: string[];
-    answer: string;
-    timestamp: string;
-  }>;
-}
-
-export interface JudgmentPageResponse {
-  parties: string[];
-  issue: string | null;
-  ratio: string | null;
-  final_order: string | null;
-}
-
-export interface RetrievedChunk {
-  chunk_id: string;
-  source_id: string;
-  source_type: string;
-  file_format: string;
+export interface StatuteMatch {
+  section: string;
+  act_name: string;
   title: string;
-  citation_ref: string;
-  code_era: string;
-  speaker_role: string;
-  score: number;
-  text: string;
+  summary: string;
+  era: string;
 }
 
-export interface RAGQueryResponse {
-  answer: string;
-  grounded: boolean;
-  abstained: boolean;
-  citations: string[];
-  offence_era_applied: string;
-  retrieved_chunks: RetrievedChunk[];
-  sources: string[];
+export interface CourtCaseDossier {
+  case_id: string;
+  case_title: string;
+  file_number: string | null;
+  court: string;
+  judgment_year: number | null;
+  years_elapsed: number | null;
+  timeline: string | null;
+  judge: string | null;
+  petitioner: string | null;
+  respondent: string | null;
+  petitioner_counsel: string | null;
+  respondent_counsel: string | null;
+  forwardings: string | null;
+  sections_cited: string[];
+  holdings: string;
+  source_label: string;
+  download_txt_url: string | null;
+  download_pdf_url: string | null;
+  relevance_score: number | null;
+}
+
+export interface CaseSearchResponse {
+  engine: 'nyayasetu' | 'gemini';
+  query: string;
+  analysis: string;
+  applicable_sections: string[];
+  statutes: StatuteMatch[];
+  cases: CourtCaseDossier[];
+  total_sources_searched: number;
+  downloadable_papers_count: number;
+  latency_ms: number;
+  notice: string | null;
+}
+
+export interface CorpusStatsResponse {
+  total_judgments: number;
+  total_statute_sections: number;
+  total_downloadable_files: number;
+  years_covered: string;
+  gemini_configured: boolean;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
@@ -104,191 +98,104 @@ class ApiClient {
     }
   }
 
-  async request<T>(path: string, init: RequestInit = {}, retryRefresh = true): Promise<T> {
+  private async request<T>(path: string, init: RequestInit = {}, retry = true): Promise<T> {
     const headers = new Headers(init.headers || {});
     if (this.accessToken) {
       headers.set('Authorization', `Bearer ${this.accessToken}`);
     }
-    if (!(init.body instanceof FormData) && !headers.has('Content-Type') && init.body) {
+    if (init.body && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
 
     const res = await fetch(`${API_BASE}${path}`, { ...init, headers });
 
-    if (res.status === 401 && retryRefresh && this.refreshToken && !path.startsWith('/auth/')) {
-      const refRes = await fetch(`${API_BASE}/auth/refresh`, {
+    if (res.status === 401 && retry && this.refreshToken) {
+      const ok = await this.tryRefresh();
+      if (ok) return this.request<T>(path, init, false);
+      this.setTokens(null);
+    }
+
+    if (!res.ok) {
+      let msg = `Request failed (${res.status})`;
+      try {
+        const errBody = await res.json();
+        msg = errBody.message || errBody.detail || msg;
+      } catch {
+        // non-json error fallback
+      }
+      throw new Error(msg);
+    }
+    return (await res.json()) as T;
+  }
+
+  private async tryRefresh(): Promise<boolean> {
+    if (!this.refreshToken) return false;
+    try {
+      const res = await fetch(`${API_BASE}/auth/refresh`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ refresh_token: this.refreshToken }),
       });
-      if (refRes.ok) {
-        const pair = (await refRes.json()) as TokenPair;
-        this.setTokens(pair);
-        return this.request<T>(path, init, false);
-      }
-      this.setTokens(null);
+      if (!res.ok) return false;
+      const pair = (await res.json()) as TokenPair;
+      this.setTokens(pair);
+      return true;
+    } catch {
+      return false;
     }
-
-    const data = await res.json().catch(() => ({ message: `HTTP ${res.status}` }));
-    if (!res.ok) {
-      throw new Error(data.message || data.detail || `Request failed (${res.status})`);
-    }
-    return data as T;
   }
 
-  async login(email: string, password: string): Promise<TokenPair> {
-    const pair = await this.request<TokenPair>(
-      '/auth/login',
-      { method: 'POST', body: JSON.stringify({ email, password }) },
-      false,
-    );
+  async signup(full_name: string, email: string, password: string): Promise<TokenPair> {
+    const res = await fetch(`${API_BASE}/auth/signup`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ full_name, email, password }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.detail || 'Sign up failed');
+    }
+    const pair = (await res.json()) as TokenPair;
     this.setTokens(pair);
     return pair;
   }
 
-  healthAll() {
-    return this.request<Record<string, unknown>>('/health/all');
+  async login(email: string, password: string): Promise<TokenPair> {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({}));
+      throw new Error(err.message || err.detail || 'Login failed');
+    }
+    const pair = (await res.json()) as TokenPair;
+    this.setTokens(pair);
+    return pair;
   }
 
-  askText(question: string, language = 'en', offence_date?: string) {
-    return this.request<TextQueryResponse>('/m1/text', {
+  getCorpusStats(): Promise<CorpusStatsResponse> {
+    return this.request<CorpusStatsResponse>('/corpus/stats');
+  }
+
+  searchNyayaSetu(query: string, top_k = 6): Promise<CaseSearchResponse> {
+    return this.request<CaseSearchResponse>('/search/nyayasetu', {
       method: 'POST',
-      body: JSON.stringify({ question, language, offence_date: offence_date || null }),
+      body: JSON.stringify({ query, top_k }),
     });
   }
 
-  submitAudioViva(file: Blob, filename: string, mootPrompt: string, language = 'en') {
-    const fd = new FormData();
-    fd.append('file', file, filename);
-    fd.append('moot_prompt', mootPrompt);
-    fd.append('language', language);
-    return this.request<AudioEvaluationResponse>('/m1/audio', { method: 'POST', body: fd });
-  }
-
-  analyzeVideo(file: File, numMcqs = 4, language = 'en') {
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('num_mcqs', String(numMcqs));
-    fd.append('language', language);
-    return this.request<VideoLectureResponse>('/m1/video', { method: 'POST', body: fd });
-  }
-
-  readJudgmentPage(file: File) {
-    const fd = new FormData();
-    fd.append('file', file);
-    return this.request<JudgmentPageResponse>('/m1/image', { method: 'POST', body: fd });
-  }
-
-  getAllVivaScores() {
-    return this.request<{ count: number; scores: Array<Record<string, unknown>> }>('/m1/viva/scores');
-  }
-
-  getMyVivaScores() {
-    return this.request<{ count: number; scores: Array<Record<string, unknown>> }>('/m1/viva/my-scores');
-  }
-
-  queryRag(payload: {
-    question: string;
-    top_k?: number;
-    offence_date?: string | null;
-    speaker_filter?: 'court_and_statute' | 'all' | 'counsel_only';
-  }) {
-    return this.request<RAGQueryResponse>('/m3/query', {
+  searchGemini(query: string, geminiApiKey?: string, top_k = 5): Promise<CaseSearchResponse> {
+    const headers: Record<string, string> = {};
+    if (geminiApiKey?.trim()) {
+      headers['X-Gemini-Api-Key'] = geminiApiKey.trim();
+    }
+    return this.request<CaseSearchResponse>('/search/gemini', {
       method: 'POST',
-      body: JSON.stringify(payload),
+      headers,
+      body: JSON.stringify({ query, top_k }),
     });
-  }
-
-  verifyCitation(citation: string) {
-    return this.request<{
-      query: string;
-      verified: boolean;
-      matched_citations: string[];
-      supporting_chunks: RetrievedChunk[];
-    }>(`/m3/verify-citation?citation=${encodeURIComponent(citation)}`);
-  }
-
-  listRagSources() {
-    return this.request<{ total_chunks: number; total_sources: number; sources: Array<Record<string, unknown>> }>(
-      '/m3/sources',
-    );
-  }
-
-  uploadAdminSource(file: File, sourceType: string, title: string, citationRef: string, codeEra: string) {
-    const fd = new FormData();
-    fd.append('file', file);
-    fd.append('source_type', sourceType);
-    fd.append('title', title);
-    fd.append('citation_ref', citationRef);
-    fd.append('code_era', codeEra);
-    return this.request<Record<string, unknown>>('/m3/admin/sources', { method: 'POST', body: fd });
-  }
-
-  m2Status() {
-    return this.request<Record<string, unknown>>('/m2/models');
-  }
-
-  m2Classify(query: string) {
-    return this.request<{
-      domain: string;
-      domain_confidence: number;
-      predicted_provision: string;
-      top_provisions: Array<{ provision: string; probability: number }>;
-    }>('/m2/classify', { method: 'POST', body: JSON.stringify({ query }) });
-  }
-
-  m2CounterArg(payload: {
-    petitioner_submission: string;
-    temperature: number;
-    top_k: number;
-    top_p: number;
-  }) {
-    return this.request<{ counter_argument: string; disclaimer: string }>('/m2/counter-argument', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
-  }
-
-  m2Summarize(judgment_excerpt: string) {
-    return this.request<{
-      issue: string;
-      ratio: string;
-      decision: string;
-      raw_structured_text: string;
-    }>('/m2/summarize', { method: 'POST', body: JSON.stringify({ judgment_excerpt }) });
-  }
-
-  m4Status() {
-    return this.request<Record<string, unknown>>('/m4/status');
-  }
-
-  m4Critique(topic: string, statute: string, student_argument: string) {
-    return this.request<{
-      strengths: string[];
-      gaps: string[];
-      missing_precedent: string;
-      faculty_rubric_score: number;
-      model_mode: string;
-    }>('/m4/critique', { method: 'POST', body: JSON.stringify({ topic, statute, student_argument }) });
-  }
-
-  m4Compare(topic: string, statute: string, student_argument: string) {
-    return this.request<{
-      base_critique: {
-        strengths: string[];
-        gaps: string[];
-        missing_precedent: string;
-        faculty_rubric_score: number;
-        model_mode: string;
-      };
-      finetuned_critique: {
-        strengths: string[];
-        gaps: string[];
-        missing_precedent: string;
-        faculty_rubric_score: number;
-        model_mode: string;
-      };
-    }>('/m4/compare', { method: 'POST', body: JSON.stringify({ topic, statute, student_argument }) });
   }
 }
 

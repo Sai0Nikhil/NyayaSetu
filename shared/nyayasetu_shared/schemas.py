@@ -1,9 +1,9 @@
-"""Strict Pydantic v2 schemas for Auth, Error Handling, and Module 1-4 contracts."""
+"""Strict Pydantic v2 schemas for Auth, Error Handling, and Dual-Engine Indian Case Finder."""
 
 from typing import Any, Literal, Optional
 from pydantic import BaseModel, Field
 
-UserRole = Literal["student", "faculty", "admin"]
+UserRole = Literal["user", "student", "faculty", "admin"]
 
 
 class ErrorResponse(BaseModel):
@@ -16,8 +16,14 @@ class ErrorResponse(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Auth & JWT Schemas
+# Public Sign Up & JWT Auth Schemas
 # ---------------------------------------------------------------------------
+
+
+class SignupRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=3, max_length=255)
+    password: str = Field(..., min_length=6, max_length=256)
 
 
 class LoginRequest(BaseModel):
@@ -33,7 +39,7 @@ class UserPublic(BaseModel):
     id: str
     email: str
     full_name: str
-    role: UserRole
+    role: UserRole = "user"
 
 
 class TokenPair(BaseModel):
@@ -45,94 +51,63 @@ class TokenPair(BaseModel):
 
 
 # ---------------------------------------------------------------------------
-# Module 1: Existing AI + Multimodal Strict Schemas (SDP_Project_1.pdf)
+# Dual-Engine Indian Legal Case Finder Schemas (NyayaSetu AI vs. Gemini)
 # ---------------------------------------------------------------------------
 
 
-class TextQueryRequest(BaseModel):
-    question: str = Field(..., min_length=3, max_length=4000)
-    language: str = Field(
-        default="en",
-        description="ISO/Indic language code (e.g. en, hi, ta, te, bn, kn, mr, gu).",
-    )
-    offence_date: Optional[str] = Field(
-        default=None,
-        description="Optional ISO date (YYYY-MM-DD) to route pre-2024-07-01 IPC/CrPC/IEA vs BNS/BNSS/BSA.",
-    )
+class CaseSearchRequest(BaseModel):
+    query: str = Field(..., min_length=3, max_length=4000)
+    top_k: int = Field(default=6, ge=1, le=15)
 
 
-class TextQueryResponse(BaseModel):
-    explanation: str
-    applicable_sections: list[str]
-    landmark_case: str
-    memory_hook: str
-
-
-class AudioEvaluationResponse(BaseModel):
-    transcript: str
-    reasoning_score: float = Field(..., ge=0.0, le=10.0)
-    structure_score: float = Field(..., ge=0.0, le=10.0)
-    citation_accuracy: float = Field(..., ge=0.0, le=10.0)
-    feedback: list[str]
-
-
-class MCQItem(BaseModel):
-    question: str
-    options: list[str] = Field(..., min_length=2, max_length=6)
-    answer: str
-    timestamp: str
-
-
-class VideoLectureResponse(BaseModel):
-    summary: str
-    mcqs: list[MCQItem]
-
-
-class JudgmentPageResponse(BaseModel):
-    """Single scanned judgment page schema. Nullable fields prevent hallucination when a page lacks ratio/order."""
-
-    parties: list[str] = Field(default_factory=list)
-    issue: Optional[str] = None
-    ratio: Optional[str] = None
-    final_order: Optional[str] = None
-
-
-# ---------------------------------------------------------------------------
-# Module 3: Statute-Grounded Indian Legal RAG Schemas
-# ---------------------------------------------------------------------------
-
-
-class RAGQueryRequest(BaseModel):
-    question: str = Field(..., min_length=3, max_length=4000)
-    top_k: int = Field(default=5, ge=1, le=20)
-    offence_date: Optional[str] = Field(
-        default=None,
-        description="Optional ISO YYYY-MM-DD date to route pre-2024-07-01 IPC/CrPC/IEA vs BNS/BNSS/BSA.",
-    )
-    speaker_filter: Literal["court_and_statute", "all", "counsel_only"] = "court_and_statute"
-    source_types: Optional[list[str]] = None
-    language: str = "en"
-
-
-class RetrievedChunk(BaseModel):
-    chunk_id: str
-    source_id: str
-    source_type: str
-    file_format: str
+class StatuteMatch(BaseModel):
+    section: str
+    act_name: str
     title: str
-    citation_ref: str
-    code_era: str
-    speaker_role: str
-    score: float
-    text: str
+    summary: str
+    era: str = "indian_law"
 
 
-class RAGQueryResponse(BaseModel):
-    answer: str
-    grounded: bool
-    abstained: bool
-    citations: list[str] = Field(default_factory=list)
-    offence_era_applied: str
-    retrieved_chunks: list[RetrievedChunk] = Field(default_factory=list)
-    sources: list[str] = Field(default_factory=list)
+class CourtCaseDossier(BaseModel):
+    """Structured court record extracted from real Indian Supreme Court judgments or bare-act authorities."""
 
+    case_id: str
+    case_title: str
+    file_number: Optional[str] = None
+    court: str = "Supreme Court of India"
+    judgment_year: Optional[int] = None
+    years_elapsed: Optional[int] = None
+    timeline: Optional[str] = None
+    judge: Optional[str] = None
+    petitioner: Optional[str] = None
+    respondent: Optional[str] = None
+    petitioner_counsel: Optional[str] = None
+    respondent_counsel: Optional[str] = None
+    forwardings: Optional[str] = None
+    sections_cited: list[str] = Field(default_factory=list)
+    holdings: str
+    source_label: str = "Supreme Court Judgment Corpus"
+    download_txt_url: Optional[str] = None
+    download_pdf_url: Optional[str] = None
+    relevance_score: Optional[float] = None
+
+
+class CaseSearchResponse(BaseModel):
+    engine: Literal["nyayasetu", "gemini"]
+    query: str
+    analysis: str
+    applicable_sections: list[str] = Field(default_factory=list)
+    statutes: list[StatuteMatch] = Field(default_factory=list)
+    cases: list[CourtCaseDossier] = Field(default_factory=list)
+    total_sources_searched: int = 0
+    downloadable_papers_count: int = 0
+    latency_ms: int = 0
+    notice: Optional[str] = None
+
+
+class CorpusStatsResponse(BaseModel):
+    total_judgments: int
+    total_statute_sections: int
+    total_downloadable_files: int
+    years_covered: str
+    gemini_configured: bool

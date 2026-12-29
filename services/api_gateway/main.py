@@ -1,4 +1,4 @@
-"""API Gateway: Torch-free unified reverse proxy and aggregated health endpoint."""
+"""API Gateway: Unified reverse proxy for Auth, Dual-Engine Case Finder, Case Downloads, and Frontend."""
 
 from __future__ import annotations
 
@@ -15,11 +15,7 @@ from nyayasetu_shared.schemas import ErrorResponse
 
 SERVICE_ROUTES: dict[str, str] = {
     "auth": os.getenv("AUTH_SERVICE_URL", "http://auth-service:8001"),
-    "m1": os.getenv("MODULE1_SERVICE_URL", "http://module1-service:8002"),
-    "m2": os.getenv("MODULE2_SERVICE_URL", "http://module2-service:8003"),
-    "m3": os.getenv("MODULE3_SERVICE_URL", "http://module3-service:8004"),
-    "m4": os.getenv("MODULE4_SERVICE_URL", "http://module4-service:8005"),
-    "audio": os.getenv("AUDIO_WORKER_URL", "http://audio-viva-worker:8006"),
+    "cases": os.getenv("CASE_ENGINE_URL", "http://case-engine:8004"),
     "frontend": os.getenv("FRONTEND_URL", "http://frontend:80"),
 }
 
@@ -35,7 +31,7 @@ async def lifespan(_app: FastAPI):
         await _http_client.aclose()
 
 
-app = FastAPI(title="NyayaSetu API Gateway", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="NyayaSetu API Gateway", version="0.2.0", lifespan=lifespan)
 register_json_error_handlers(app)
 
 app.add_middleware(
@@ -54,7 +50,7 @@ async def health() -> dict[str, str]:
 
 @app.get("/api/health/all")
 async def health_all() -> dict[str, object]:
-    """Fan out health checks across all downstream microservices."""
+    """Fan out health checks across active NyayaSetu microservices."""
     assert _http_client is not None
     results: dict[str, object] = {"gateway": {"status": "ok"}}
     for name, base_url in SERVICE_ROUTES.items():
@@ -115,28 +111,22 @@ async def proxy_auth(request: Request, path: str) -> Response:
     return await _proxy(request, SERVICE_ROUTES["auth"], f"/auth/{path}")
 
 
-@app.api_route("/api/m1/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy_m1(request: Request, path: str) -> Response:
-    return await _proxy(request, SERVICE_ROUTES["m1"], f"/m1/{path}")
+@app.api_route("/api/search/{path:path}", methods=["GET", "POST"])
+async def proxy_search(request: Request, path: str) -> Response:
+    return await _proxy(request, SERVICE_ROUTES["cases"], f"/search/{path}")
 
 
-@app.api_route("/api/m2/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy_m2(request: Request, path: str) -> Response:
-    return await _proxy(request, SERVICE_ROUTES["m2"], f"/m2/{path}")
+@app.api_route("/api/cases/{path:path}", methods=["GET"])
+async def proxy_cases(request: Request, path: str) -> Response:
+    return await _proxy(request, SERVICE_ROUTES["cases"], f"/cases/{path}")
 
 
-@app.api_route("/api/m3/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy_m3(request: Request, path: str) -> Response:
-    return await _proxy(request, SERVICE_ROUTES["m3"], f"/m3/{path}")
-
-
-@app.api_route("/api/m4/{path:path}", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-async def proxy_m4(request: Request, path: str) -> Response:
-    return await _proxy(request, SERVICE_ROUTES["m4"], f"/m4/{path}")
+@app.api_route("/api/corpus/{path:path}", methods=["GET"])
+async def proxy_corpus(request: Request, path: str) -> Response:
+    return await _proxy(request, SERVICE_ROUTES["cases"], f"/corpus/{path}")
 
 
 @app.api_route("/{path:path}", methods=["GET", "HEAD"])
 async def proxy_frontend(request: Request, path: str) -> Response:
     target = f"/{path}" if path else "/"
     return await _proxy(request, SERVICE_ROUTES["frontend"], target)
-
