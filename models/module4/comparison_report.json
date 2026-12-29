@@ -1,0 +1,185 @@
+{
+  "base_model": "Qwen/Qwen3-1.7B",
+  "license": "Apache-2.0",
+  "quantization": "4-bit NF4 bfloat16 (bitsandbytes)",
+  "peft_method": "QLoRA (r=16, alpha=32, 6 epochs cosine, all linear projections)",
+  "total_time_sec": 1818.7,
+  "train_loss_curve": [
+    0.9278,
+    0.1209,
+    0.0346,
+    0.0118,
+    0.0023,
+    0.0006
+  ],
+  "val_loss_curve": [
+    0.217,
+    0.0535,
+    0.0212,
+    0.0056,
+    0.0015,
+    0.0012
+  ],
+  "base_metrics": {
+    "label": "base_qwen3_1.7b_4bit",
+    "heldout_cases": 48,
+    "json_schema_compliance": 0.2083,
+    "faculty_score_mae": 4.5708,
+    "faculty_comment_rougeL": 0.1123,
+    "missing_precedent_accuracy": 0.0208
+  },
+  "finetuned_metrics": {
+    "label": "finetuned_qwen3_1.7b_qlora",
+    "heldout_cases": 48,
+    "json_schema_compliance": 0.9792,
+    "faculty_score_mae": 0.9083,
+    "faculty_comment_rougeL": 0.4607,
+    "missing_precedent_accuracy": 0.4792
+  },
+  "side_by_side_examples": [
+    {
+      "id": "m4_s0_strong_v5",
+      "topic": "Article 21 & Passport/Personal Liberty Procedure",
+      "tier": "strong",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, under Article 21, liberty cannot be curtailed except by a procedure established by law that is fair, just, and reasonable under Maneka Gandhi v. Union of India (1978), reading Articles 14, 19, and 21 together. Denying a post-decisional hearing violates natural justice.",
+      "gold_score": 8.5,
+      "gold_missing_precedent": "None (optionally reinforce with K.S. Puttaswamy (2017) proportionality).",
+      "base_parsed": {
+        "strengths": [
+          "The student correctly identifies the constitutional basis (Article 21 and Article 14) and applies the Maneka Gandhi v. Union of India precedent.",
+          "The argument addresses the issue of liberty and the right to a fair procedure in the context of bail / criminal procedure.",
+          "The student demonstrates an understanding of the balance between liberty and procedural fairness."
+        ],
+        "gaps": [
+          "The argument does not fully address the specific procedural safeguards required under Article 21 and the role of the judiciary in ensuring procedural fairness.",
+          "The student's argument is somewhat vague and lacks specific references to relevant judicial precedents or legal principles.",
+          "The argument does not adequately address the distinction between a post-decisional hearing and the right to a fair trial under Article 21."
+        ],
+        "missing_precedent": "The argument lacks a specific reference to a relevant judicial precedent that directly supports the claim about the right to a fair procedure and the violation of natural justice.",
+        "faculty_rubric_score": 7.5
+      },
+      "base_raw": "{\n  \"strengths\": [\"The student correctly identifies the constitutional basis (Article 21 and Article 14) and applies the Maneka Gandhi v. Union of India precedent.\", \"The argument addresses the issue of liberty and the right to a fair procedure in the context of bail / criminal procedure.\", \"The student demonstrates an understanding of the balance between liberty and procedural fairness.\"],\n  \"gaps\": [\"The argument does not fully address the spec",
+      "finetuned_parsed": {
+        "strengths": [
+          "Correctly links Articles 14, 19, and 21 via the golden triangle doctrine.",
+          "Accurately cites Maneka Gandhi (1978) for fair, just, and reasonable procedure."
+        ],
+        "gaps": [
+          "Could briefly address when urgent public interest permits a post-decisional rather than pre-decisional hearing."
+        ],
+        "missing_precedent": "None (optionally reinforce with K.S. Puttaswamy (2017) proportionality).",
+        "faculty_rubric_score": 8.5
+      },
+      "finetuned_raw": "{\"strengths\": [\"Correctly links Articles 14, 19, and 21 via the golden triangle doctrine.\", \"Accurately cites Maneka Gandhi (1978) for fair, just, and reasonable procedure.\"], \"gaps\": [\"Could briefly address when urgent public interest permits a post-decisional rather than pre-decisional hearing.\"], \"missing_precedent\": \"None (optionally reinforce with K.S. Puttaswamy (2017) proportionality).\", \"faculty_rubric_score\": 8.5}"
+    },
+    {
+      "id": "m4_s0_moderate_v5",
+      "topic": "Article 21 & Passport/Personal Liberty Procedure",
+      "tier": "moderate",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, Article 21 protects personal liberty and the State cannot impound a passport without hearing the citizen. This action is arbitrary and violates fundamental rights.",
+      "gold_score": 5.5,
+      "gold_missing_precedent": "Maneka Gandhi v. Union of India (1978)",
+      "base_parsed": null,
+      "base_raw": "```json\n{\n  \"strengths\": [\n    \"The student correctly identifies Article 21 and Article 14 as the key constitutional provisions relevant to the case.\",\n    \"The argument effectively connects the issue of passport impoundment to the protection of personal liberty under Article 21.\",\n    \"The student demonstrates an understanding of the fundamental rights and the role of the judiciary in protecting these rights.\"\n  ],\n  \"gaps\": [\n    \"The argument ",
+      "finetuned_parsed": {
+        "strengths": [
+          "Identifies Article 21 personal liberty and natural justice concern."
+        ],
+        "gaps": [
+          "Fails to articulate the golden triangle test linking Articles 14, 19, and 21.",
+          "Omits distinction between pre-decisional and post-decisional hearing."
+        ],
+        "missing_precedent": "Maneka Gandhi v. Union of India (1978)",
+        "faculty_rubric_score": 5.5
+      },
+      "finetuned_raw": "{\"strengths\": [\"Identifies Article 21 personal liberty and natural justice concern.\"], \"gaps\": [\"Fails to articulate the golden triangle test linking Articles 14, 19, and 21.\", \"Omits distinction between pre-decisional and post-decisional hearing.\"], \"missing_precedent\": \"Maneka Gandhi v. Union of India (1978)\", \"faculty_rubric_score\": 5.5}"
+    },
+    {
+      "id": "m4_s0_weak_v5",
+      "topic": "Article 21 & Passport/Personal Liberty Procedure",
+      "tier": "weak",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, under A.K. Gopalan (1950), as submitted by the State, any enacted law satisfies Article 21, so no natural justice is required unless expressly written.",
+      "gold_score": 2.5,
+      "gold_missing_precedent": "Maneka Gandhi v. Union of India (1978)",
+      "base_parsed": null,
+      "base_raw": "```json\n{\n  \"strengths\": [\n    \"The student has correctly identified the key constitutional principle of Article 21 and the relevant precedents, particularly A.K. Gopalan (1950).\",\n    \"The argument attempts to link the interpretation of Article 21 to the broader concept of personal liberty and natural justice.\"\n  ],\n  \"gaps\": [\n    \"The argument fails to address the constitutional and procedural safeguards required under Article 14 and the princ",
+      "finetuned_parsed": {
+        "strengths": [
+          "References Article 21 framework."
+        ],
+        "gaps": [
+          "Relies on overruled A.K. Gopalan (1950) reasoning and echoes opposing counsel's contention as binding law.",
+          "Fails to distinguish procedural fairness under Article 21."
+        ],
+        "missing_precedent": "Maneka Gandhi v. Union of India (1978)",
+        "faculty_rubric_score": 2.5
+      },
+      "finetuned_raw": "{\"strengths\": [\"References Article 21 framework.\"], \"gaps\": [\"Relies on overruled A.K. Gopalan (1950) reasoning and echoes opposing counsel's contention as binding law.\", \"Fails to distinguish procedural fairness under Article 21.\"], \"missing_precedent\": \"Maneka Gandhi v. Union of India (1978)\", \"faculty_rubric_score\": 2.5}"
+    },
+    {
+      "id": "m4_s1_strong_v5",
+      "topic": "Right to Privacy & Proportionality Standard",
+      "tier": "strong",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, informational privacy is intrinsic to dignity under Article 21 per the nine-judge bench in K.S. Puttaswamy (2017). Any surveillance restriction must satisfy the four-fold test: legality, legitimate State aim, proportionality as the least restrictive means, and procedural safeguards.",
+      "gold_score": 8.8,
+      "gold_missing_precedent": "None (optionally add Anuradha Bhasin v. Union of India (2020) for least-restrictive review).",
+      "base_parsed": null,
+      "base_raw": "```json\n{\n  \"strengths\": [\n    \"The student correctly identifies the constitutional basis for the right to privacy under Article 21 and references the K.S. Puttaswamy judgment, which is a strong point in the argument.\",\n    \"The argument addresses the proportionality standard and the four-fold test in the context of bail and criminal procedure, which is relevant and well-structured.\"\n  ],\n  \"gaps\": [\n    \"The argument does not explicitly referenc",
+      "finetuned_parsed": {
+        "strengths": [
+          "Accurately invokes the 9-judge bench in Puttaswamy (2017).",
+          "States all four prongs of the proportionality test clearly."
+        ],
+        "gaps": [
+          "Apply each of the four prongs specifically to the factual record of the hearing."
+        ],
+        "missing_precedent": "None (optionally add Anuradha Bhasin v. Union of India (2020) for least-restrictive review).",
+        "faculty_rubric_score": 8.8
+      },
+      "finetuned_raw": "{\"strengths\": [\"Accurately invokes the 9-judge bench in Puttaswamy (2017).\", \"States all four prongs of the proportionality test clearly.\"], \"gaps\": [\"Apply each of the four prongs specifically to the factual record of the hearing.\"], \"missing_precedent\": \"None (optionally add Anuradha Bhasin v. Union of India (2020) for least-restrictive review).\", \"faculty_rubric_score\": 8.8}"
+    },
+    {
+      "id": "m4_s1_moderate_v5",
+      "topic": "Right to Privacy & Proportionality Standard",
+      "tier": "moderate",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, privacy is a fundamental right under Article 21 and indiscriminate biometric collection is disproportionate without strong legal safeguards.",
+      "gold_score": 5.8,
+      "gold_missing_precedent": "Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)",
+      "base_parsed": null,
+      "base_raw": "```json\n{\n  \"strengths\": [\n    \"The student correctly identifies the constitutional basis for the right to privacy under Article 21 of the Constitution of India.\",\n    \"The argument effectively links the right to privacy with the broader principles of due process and protection against arbitrary detention.\",\n    \"The student clearly distinguishes between the right to privacy and other rights, emphasizing the need for proportionality in the applic",
+      "finetuned_parsed": {
+        "strengths": [
+          "Correctly locates privacy within Article 21 and mentions proportionality."
+        ],
+        "gaps": [
+          "Does not enumerate the four Puttaswamy prongs (legality, legitimate aim, least intrusive means, safeguards)."
+        ],
+        "missing_precedent": "Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)",
+        "faculty_rubric_score": 5.8
+      },
+      "finetuned_raw": "{\"strengths\": [\"Correctly locates privacy within Article 21 and mentions proportionality.\"], \"gaps\": [\"Does not enumerate the four Puttaswamy prongs (legality, legitimate aim, least intrusive means, safeguards).\"], \"missing_precedent\": \"Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)\", \"faculty_rubric_score\": 5.8}"
+    },
+    {
+      "id": "m4_s1_weak_v5",
+      "topic": "Right to Privacy & Proportionality Standard",
+      "tier": "weak",
+      "student_argument": "In bail / criminal procedure hearing: My Lords, M.P. Sharma and Kharak Singh held that privacy is not guaranteed in the Constitution, yet we submit the court should create an equitable privacy exception here.",
+      "gold_score": 2.0,
+      "gold_missing_precedent": "Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)",
+      "base_parsed": null,
+      "base_raw": "```json\n{\n  \"strengths\": [\n    \"The student has correctly identified the key constitutional issue of the Right to Privacy, referencing Article 21 of the Constitution of India.\",\n    \"The argument acknowledges the tension between the Right to Privacy and other constitutional rights, particularly in the context of bail and criminal procedure.\",\n    \"The student demonstrates an understanding of the constitutional framework and the role of the judici",
+      "finetuned_parsed": {
+        "strengths": [
+          "Mentions privacy jurisprudence."
+        ],
+        "gaps": [
+          "Cites M.P. Sharma and Kharak Singh as current law without noting they were expressly overruled in Puttaswamy (2017).",
+          "Omits Article 21 anchoring."
+        ],
+        "missing_precedent": "Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)",
+        "faculty_rubric_score": 2.0
+      },
+      "finetuned_raw": "{\"strengths\": [\"Mentions privacy jurisprudence.\"], \"gaps\": [\"Cites M.P. Sharma and Kharak Singh as current law without noting they were expressly overruled in Puttaswamy (2017).\", \"Omits Article 21 anchoring.\"], \"missing_precedent\": \"Justice K.S. Puttaswamy (Retd.) v. Union of India (2017)\", \"faculty_rubric_score\": 2.0}"
+    }
+  ]
+}
