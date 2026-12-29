@@ -34,6 +34,27 @@ services:
       timeout: 5s
       retries: 5
 
+  voice-worker:
+    build:
+      context: .
+      dockerfile: services/audio_viva_worker/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - FASTER_WHISPER_MODEL_PATH=/app/whisper_small_ct2
+      - ASR_PROVIDER=faster_whisper
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    networks:
+      - nyaya_private
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8006/health')\""]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+
   case-engine:
     build:
       context: .
@@ -45,6 +66,10 @@ services:
     environment:
       - CASES_DATA_DIR=/app/data/cases
       - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
+      - VOICE_WORKER_URL=http://voice-worker:8006
+    depends_on:
+      voice-worker:
+        condition: service_healthy
     networks:
       - nyaya_private
     healthcheck:

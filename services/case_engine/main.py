@@ -12,12 +12,14 @@ from pathlib import Path
 from typing import Any, Optional
 
 import fitz
+import httpx
 import numpy as np
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Response, status
+from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile, status
 from fastembed import TextEmbedding
 
 from nyayasetu_shared.auth import CurrentUser, get_current_user
 from nyayasetu_shared.errors import register_json_error_handlers
+from nyayasetu_shared.legal_asr_norm import restore_legal_citations
 from nyayasetu_shared.schemas import (
     CaseSearchRequest,
     CaseSearchResponse,
@@ -402,6 +404,82 @@ async def search_gemini_endpoint(
         raise
     except Exception as exc:
         raise HTTPException(status_code=502, detail=f"Gemini API error: {exc}") from exc
+
+
+def _clean_spoken_legal_query(raw_text: str) -> str:
+    """Normalize ASR output on the backend: restore Indian citations and trim conversational fillers."""
+    cleaned = restore_legal_citations((raw_text or "").strip())
+    cleaned = re.sub(r"\b(?:uh+|um+|er+|ah+)\b", "", cleaned, flags=re.I)
+    cleaned = re.sub(
+        r"^(?:hey|hi|hello)?\s*(?:nyaya\s*setu|nyayasetu)?\s*(?:please|kindly)?\s*(?:tell me|can you|could you|find cases for|i want to know about)?\s*[,:-]*\s*",
+        "",
+        cleaned,
+        flags=re.I,
+    )
+    return re.sub(r"\s+", " ", cleaned).strip()
+
+
+async def _transcribe_via_voice_worker(audio_bytes: bytes, filename: str, content_type: str) -> tuple[str, str]:
+    voice_url = os.getenv("VOICE_WORKER_URL", "http://voice-worker:8006").rstrip("/")
+    async with httpx.AsyncClient(timeout=90.0) as client:
+        resp = await client.post(
+            f"{voice_url}/transcribe",
+            files={"file": (filename or "voice.webm", audio_bytes, content_type or "audio/webm")},
+            data={"language": "auto", "preferred_provider": "auto"},
+        )
+    if resp.status_code != 200:
+        detail = resp.text
+        try:
+            detail = resp.json().get("detail") or resp.json().get("message") or detail
+        except ValueError:
+            pass
+        raise HTTPException(status_code=502, detail=f"Backend voice transcription failed: {detail}")
+    payload = resp.json()
+    return str(payload.get("transcript") or ""), str(payload.get("provider") or "faster_whisper")
+
+
+@app.post("/search/voice", response_model=CaseSearchResponse)
+async def search_by_voice(
+    audio: UploadFile = File(...),
+    engine: str = Form(default="nyayasetu"),
+    top_k: int = Form(default=6),
+    _user: CurrentUser = Depends(get_current_user),
+    x_gemini_api_key: Optional[str] = Header(default=None),
+) -> CaseSearchResponse:
+    """Backend voice-to-dossier pipeline: Audio -> Voice Worker ASR -> Legal Normalization -> NyayaSetu AI or Gemini."""
+    audio_bytes = await audio.read()
+    if not audio_bytes:
+        raise HTTPException(status_code=400, detail="Recorded audio is empty.")
+
+    raw_transcript, provider = await _transcribe_via_voice_worker(
+        audio_bytes,
+        audio.filename or "voice_query.webm",
+        audio.content_type or "audio/webm",
+    )
+    clean_query = _clean_spoken_legal_query(raw_transcript)
+    if len(clean_query) < 3:
+        raise HTTPException(
+            status_code=422,
+            detail="No clear spoken legal question was detected in the recording. Please speak clearly and try again.",
+        )
+
+    k = max(1, min(int(top_k), 15))
+    if engine == "gemini":
+        key = (x_gemini_api_key or os.getenv("GEMINI_API_KEY", "")).strip()
+        if not key:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f'Transcribed voice as "{clean_query}", but GEMINI_API_KEY is not configured. Paste a Gemini key or switch to NyayaSetu Local AI.',
+            )
+        result = _search_gemini_cloud(clean_query, k, key)
+    else:
+        result = search_local_nyayasetu(clean_query, k)
+
+    result.transcript = clean_query
+    result.asr_provider = provider
+    voice_note = f'Backend voice pipeline ({provider}) -> "{clean_query}"'
+    result.notice = f"{voice_note} · {result.notice}" if result.notice else voice_note
+    return result
 
 
 def _build_pdf_bytes(row: sqlite3.Row) -> bytes:

@@ -56,6 +56,8 @@ export interface CaseSearchResponse {
   downloadable_papers_count: number;
   latency_ms: number;
   notice: string | null;
+  transcript?: string | null;
+  asr_provider?: string | null;
 }
 
 export interface CorpusStatsResponse {
@@ -103,7 +105,7 @@ class ApiClient {
     if (this.accessToken) {
       headers.set('Authorization', `Bearer ${this.accessToken}`);
     }
-    if (init.body && !headers.has('Content-Type')) {
+    if (init.body && !(init.body instanceof FormData) && !headers.has('Content-Type')) {
       headers.set('Content-Type', 'application/json');
     }
 
@@ -195,6 +197,28 @@ class ApiClient {
       method: 'POST',
       headers,
       body: JSON.stringify({ query, top_k }),
+    });
+  }
+
+  searchVoice(
+    audioBlob: Blob,
+    filename: string,
+    engine: 'nyayasetu' | 'gemini',
+    geminiApiKey?: string,
+    top_k = 6,
+  ): Promise<CaseSearchResponse> {
+    const form = new FormData();
+    form.append('audio', audioBlob, filename);
+    form.append('engine', engine);
+    form.append('top_k', String(top_k));
+    const headers: Record<string, string> = {};
+    if (geminiApiKey?.trim()) {
+      headers['X-Gemini-Api-Key'] = geminiApiKey.trim();
+    }
+    return this.request<CaseSearchResponse>('/search/voice', {
+      method: 'POST',
+      headers,
+      body: form,
     });
   }
 }

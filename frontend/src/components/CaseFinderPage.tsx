@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
@@ -6,8 +6,11 @@ import {
   Download,
   FileText,
   Gavel,
+  Mic,
   Search,
   Sparkles,
+  Square,
+  Upload,
   Users,
 } from 'lucide-react';
 import { api, type CaseSearchResponse, type CorpusStatsResponse } from '../api/client';
@@ -29,14 +32,19 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [query, setQuery] = useState(EXAMPLE_PROBLEMS[0]);
   const [geminiKey, setGeminiKey] = useState('');
   const [loading, setLoading] = useState(false);
+  const [recording, setRecording] = useState(false);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
+  const recorderRef = useRef<MediaRecorder | null>(null);
+  const chunksRef = useRef<Blob[]>([]);
 
   const handleSearch = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
     setLoading(true);
     setError(null);
+    setVoiceStatus(null);
     try {
       const res =
         engine === 'nyayasetu'
@@ -48,6 +56,55 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const sendAudioToBackend = async (blob: Blob, filename: string) => {
+    setLoading(true);
+    setError(null);
+    setVoiceStatus('Processing voice on backend & searching Indian court files...');
+    try {
+      const res = await api.searchVoice(blob, filename, engine, geminiKey, 6);
+      if (res.transcript) {
+        setQuery(res.transcript);
+      }
+      setResult(res);
+      setVoiceStatus(null);
+    } catch (err) {
+      setVoiceStatus(null);
+      setError(err instanceof Error ? err.message : 'Backend voice search failed');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const startVoiceRecording = async () => {
+    setError(null);
+    setVoiceStatus(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      chunksRef.current = [];
+      rec.ondataavailable = (ev) => {
+        if (ev.data.size > 0) chunksRef.current.push(ev.data);
+      };
+      rec.onstop = async () => {
+        stream.getTracks().forEach((t) => t.stop());
+        const blob = new Blob(chunksRef.current, { type: rec.mimeType || 'audio/webm' });
+        await sendAudioToBackend(blob, 'voice_query.webm');
+      };
+      recorderRef.current = rec;
+      rec.start();
+      setRecording(true);
+    } catch (err) {
+      setError(
+        `Microphone unavailable (${err instanceof Error ? err.message : 'permission denied'}). You can upload an audio clip or type your query.`,
+      );
+    }
+  };
+
+  const stopVoiceRecording = () => {
+    recorderRef.current?.stop();
+    setRecording(false);
   };
 
   return (
@@ -105,13 +162,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
         </div>
 
         <form onSubmit={handleSearch} style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 14 }}>
-          <textarea
-            className="hud-textarea"
-            rows={3}
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Describe your legal issue, section number, offence, dispute, or precedent you need..."
-          />
+          <div className="prompt-box-wrap">
+            <textarea
+              className="hud-textarea"
+              rows={3}
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Describe your legal issue, section number, offence, dispute, or precedent you need — or use the voice recorder below..."
+            />
+          </div>
 
           <div className="example-chips-row">
             {EXAMPLE_PROBLEMS.map((sample, idx) => (
@@ -142,26 +201,72 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             </div>
           )}
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-            <button
-              className={`btn-hud ${engine === 'nyayasetu' ? 'btn-neem' : 'btn-cyan'}`}
-              type="submit"
-              disabled={loading}
-            >
-              <Search size={16} />
-              {loading
-                ? engine === 'nyayasetu'
-                  ? 'Searching 7,140+ Indian Court Files...'
-                  : 'Querying Gemini Cloud...'
-                : engine === 'nyayasetu'
-                ? 'Find Cases with NyayaSetu AI'
-                : 'Ask Gemini'}
-            </button>
+          <div className="finder-action-bar">
+            <div className="finder-primary-actions">
+              <button
+                className={`btn-hud ${engine === 'nyayasetu' ? 'btn-neem' : 'btn-cyan'}`}
+                type="submit"
+                disabled={loading || recording}
+              >
+                <Search size={16} />
+                {loading
+                  ? voiceStatus
+                    ? 'Processing Voice...'
+                    : engine === 'nyayasetu'
+                    ? 'Searching 7,140+ Indian Court Files...'
+                    : 'Querying Gemini Cloud...'
+                  : engine === 'nyayasetu'
+                  ? 'Find Cases with NyayaSetu AI'
+                  : 'Ask Gemini'}
+              </button>
+
+              {!recording ? (
+                <button
+                  type="button"
+                  className="btn-hud btn-marigold"
+                  onClick={startVoiceRecording}
+                  disabled={loading}
+                  title="Record spoken legal question and process cleanly on backend"
+                >
+                  <Mic size={16} /> Record Voice
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  className="btn-hud btn-gulmohar voice-recording-pulse"
+                  onClick={stopVoiceRecording}
+                >
+                  <Square size={15} /> Stop &amp; Search
+                </button>
+              )}
+
+              <label
+                className="btn-hud btn-ghost"
+                style={{ cursor: loading || recording ? 'not-allowed' : 'pointer', opacity: loading || recording ? 0.55 : 1 }}
+                title="Upload an audio question (.wav, .mp3, .webm)"
+              >
+                <Upload size={15} /> Audio File
+                <input
+                  type="file"
+                  accept="audio/*"
+                  hidden
+                  disabled={loading || recording}
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) sendAudioToBackend(f, f.name);
+                    e.target.value = '';
+                  }}
+                />
+              </label>
+            </div>
 
             <span style={{ fontSize: '0.82rem', color: 'var(--muted)' }}>
-              {engine === 'nyayasetu'
-                ? 'Returns File Numbers, Judges, Lawyers, Years, Forwardings, Holdings & PDFs'
-                : 'Returns Gemini parametric response for side-by-side comparison'}
+              {recording
+                ? 'Listening... click Stop & Search to ingest on backend.'
+                : voiceStatus ||
+                  (engine === 'nyayasetu'
+                    ? 'File Numbers, Judges, Lawyers, Years, Forwardings, Holdings & PDFs'
+                    : 'Gemini parametric comparison')}
             </span>
           </div>
         </form>

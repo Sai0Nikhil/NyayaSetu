@@ -103,6 +103,8 @@ class CaseSearchResponse(BaseModel):
     downloadable_papers_count: int = 0
     latency_ms: int = 0
     notice: Optional[str] = None
+    transcript: Optional[str] = None
+    asr_provider: Optional[str] = None
 
 
 class CorpusStatsResponse(BaseModel):

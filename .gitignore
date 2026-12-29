@@ -30,6 +30,7 @@ frontend/.vite/
 models/weights/
 models/**/pl_ckpts/
 models/module4/lora_adapter/
+models/whisper_small_ct2/
 checkpoints/
 chroma_data/
 mongo_data/

@@ -62,12 +62,13 @@ class ASRProvider(Protocol):
 
 
 class FasterWhisperASRProvider:
-    """Local CPU Faster-Whisper provider (keeps 6 GB GPU free for LLM)."""
+    """Local CPU Faster-Whisper provider using ffmpeg PCM decoding + offline CT2 weights."""
 
     name = "faster_whisper"
 
     def __init__(self) -> None:
-        self.model_size = os.getenv("FASTER_WHISPER_MODEL", "base")
+        self.local_model_dir = os.getenv("FASTER_WHISPER_MODEL_PATH", "/app/whisper_small_ct2")
+        self.model_size = os.getenv("FASTER_WHISPER_MODEL", "small")
         self.device = os.getenv("FASTER_WHISPER_DEVICE", "cpu")
         self.compute_type = os.getenv("FASTER_WHISPER_COMPUTE_TYPE", "int8")
         self._model = None
@@ -76,23 +77,53 @@ class FasterWhisperASRProvider:
         if self._model is None:
             from faster_whisper import WhisperModel  # type: ignore[import-not-found]
 
-            self._model = WhisperModel(
-                self.model_size,
-                device=self.device,
-                compute_type=self.compute_type,
-            )
+            if Path(self.local_model_dir).exists():
+                self._model = WhisperModel(
+                    self.local_model_dir,
+                    device=self.device,
+                    compute_type=self.compute_type,
+                    local_files_only=True,
+                )
+            else:
+                self._model = WhisperModel(
+                    self.model_size,
+                    device=self.device,
+                    compute_type=self.compute_type,
+                )
         return self._model
 
-    async def transcribe(
-        self, *, audio_bytes: bytes, filename: str, mime_type: str, language: str
-    ) -> TranscriptionResult:
-        suffix = Path(filename).suffix or ".wav"
+    def _transcribe_sync(self, audio_bytes: bytes, filename: str, language: str) -> TranscriptionResult:
+        import numpy as np
+
+        suffix = Path(filename).suffix or ".webm"
         with tempfile.NamedTemporaryFile(suffix=suffix, delete=True) as tmp:
             tmp.write(audio_bytes)
             tmp.flush()
+            pcm = subprocess.check_output(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-y",
+                    "-i",
+                    tmp.name,
+                    "-af",
+                    "highpass=f=80,loudnorm",
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "16000",
+                    "-f",
+                    "s16le",
+                    "-",
+                ],
+                stderr=subprocess.PIPE,
+            )
+            audio = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / 32768.0
+            duration = float(len(audio)) / 16000.0
             model = self._get_model()
             lang_arg = None if language in ("auto", "") else language
-            segs_iter, info = model.transcribe(tmp.name, language=lang_arg, vad_filter=True)
+            segs_iter, info = model.transcribe(audio, language=lang_arg, vad_filter=True)
             segments: list[TranscriptSegment] = []
             texts: list[str] = []
             for seg in segs_iter:
@@ -108,8 +139,8 @@ class FasterWhisperASRProvider:
                             text=txt,
                         )
                     )
-            full_text = " ".join(texts).strip()
-            duration = float(getattr(info, "duration", 0.0) or (segments[-1].end_sec if segments else 0.0))
+            full_text = restore_legal_citations(" ".join(texts).strip())
+            duration = float(getattr(info, "duration", 0.0) or duration)
             word_count = len(full_text.split())
             wpm = round((word_count / duration) * 60.0, 1) if duration > 0 else 0.0
             return TranscriptionResult(
@@ -121,6 +152,11 @@ class FasterWhisperASRProvider:
                 provider=self.name,
                 model=f"faster-whisper-{self.model_size}-{self.device}",
             )
+
+    async def transcribe(
+        self, *, audio_bytes: bytes, filename: str, mime_type: str, language: str
+    ) -> TranscriptionResult:
+        return await asyncio.to_thread(self._transcribe_sync, audio_bytes, filename, language)
 
 
 class GeminiAudioASRProvider:

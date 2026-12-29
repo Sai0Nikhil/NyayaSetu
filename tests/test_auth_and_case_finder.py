@@ -250,4 +250,22 @@ def test_nyayasetu_local_search_gemini_guard_and_pdf_txt_download(tmp_path):
             assert gem_ok.status_code == 200
             assert gem_ok.json()["engine"] == "gemini"
 
+        # Backend voice search cleans filler speech, restores citations, and retrieves dossier
+        async def _fake_asr(*_args, **_kwargs):
+            return ("uh hello nyayasetu please find cases for arnes kumar arrest without section forty one a notice", "faster_whisper")
+
+        with patch("services.case_engine.main._transcribe_via_voice_worker", side_effect=_fake_asr):
+            voice_res = client.post(
+                "/search/voice",
+                headers={"Authorization": f"Bearer {tok}"},
+                files={"audio": ("voice.webm", b"dummy-audio-bytes", "audio/webm")},
+                data={"engine": "nyayasetu", "top_k": "3"},
+            )
+            assert voice_res.status_code == 200, voice_res.text
+            vjson = voice_res.json()
+            assert vjson["asr_provider"] == "faster_whisper"
+            assert "Arnesh Kumar" in vjson["transcript"]
+            assert len(vjson["cases"]) >= 1
+            assert vjson["cases"][0]["file_number"] == "Criminal Appeal No. 1277 of 2014"
+
     ce_main.store.close()

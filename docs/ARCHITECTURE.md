@@ -1,57 +1,44 @@
-# NyayaSetu Architecture & Research Design
+# NyayaSetu Architecture Specification
 
-**NyayaSetu** (*Voice-Based Moot-Court Mentor for Law Students with Statute-Grounded Answers and Judgment Page Reading*) is a 100% **Indian-centric** Legal Education AI & Research Platform built across four modular NLP/Multimodal pipelines, shared JWT RBAC security, and containerized microservices.
+**NyayaSetu** is a 100% **Indian-centric** Court Case Finder and Legal Research Platform pairing a hybrid local **Supreme Court + Bare Acts Case Engine** with a **Backend Voice ASR Pipeline** and optional **Gemini** cloud comparison.
 
-## 1. System Topology (Docker Microservices)
+## 1. System Topology (Docker Compose Microservices)
 
-Only `api-gateway` binds a public host port (`80:8000` in [`docker-compose.yml`](../docker-compose.yml)); all other services communicate exclusively over the isolated `nyaya_private` bridge network.
+Only `api-gateway` binds public host port `80:8000` in [`docker-compose.yml`](../docker-compose.yml); internal services communicate over the isolated `nyaya_private` bridge network.
 
 ```mermaid
 flowchart LR
-    User["Law Student / Faculty / Admin (Browser)"] -->|HTTP :80| GW["api-gateway (:8000)"]
+    User["User Browser (Landing / Sign Up / Case Finder + Voice Mic)"] -->|HTTP :80| GW["api-gateway (:8000)"]
 
     subgraph nyaya_private["Private Docker Network (nyaya_private)"]
         GW -->|/| FE["frontend (React + Vite + Nginx :80)"]
         GW -->|/api/auth/*| AUTH["auth-service (:8001)"]
-        GW -->|/api/m1/*| M1["module1-service (:8002)"]
-        GW -->|/api/m2/*| M2["module2-service (:8003)"]
-        GW -->|/api/m3/*| M3["module3-service (:8004)"]
-        GW -->|/api/m4/*| M4["module4-service (:8005)"]
+        GW -->|/api/search/*, /api/cases/*, /api/corpus/*| CE["case-engine (:8004)"]
 
-        M1 -->|/transcribe| ASR["audio-viva-worker (:8006)"]
-        M1 -->|/m3/verify-citation| M3
-        M1 -->|viva_scores| MONGO["mongodb (:27017)"]
-        AUTH -->|users & refresh_tokens| MONGO
-        M3 -->|vectors| CHROMA["chromadb 1.5.9 (:8000)"]
-        M4 -->|HF cache| HFVOL["hf_cache volume"]
+        AUTH -->|Argon2 users| MONGO["mongodb (:27017)"]
+        CE -->|Audio /transcribe| VW["voice-worker (:8006)"]
+        CE -->|Local Hybrid Search & PDF/TXT| DB["sc_cases.sqlite + sc_embeddings.npy (7,140 cases)"]
     end
 
-    M1 -.->|N-Provider Fallback| EXT["LLMFallbackRouter (Gemini -> Groq -> OpenRouter -> Ollama)"]
-    M3 -.->|Grounded Synthesis| EXT
+    VW -.->|Optional GPU Bridge| SRV["SraVaani-Legal-IN-v3 (host :8010)"]
+    CE -.->|Optional Gemini Engine| GEM["Google Gemini Cloud API"]
 ```
 
-## 2. Core Research Pillars & Unifying Contributions
+## 2. Core Components
 
-1. **Voice-Pure Structural Chunking (`StrucChunk` + Speaker-Role Filtering)**
-   - Legal judgments blend binding court rulings with opposing counsel arguments, lower-court recitals, and statutory extracts.
-   - [`services/module3_rag/chunker.py`](../services/module3_rag/chunker.py) parses `[FACTS]`, `[COUNSEL_SUBMISSION_*]`, `[LOWER_COURT]`, `[COURT_HOLDING]`, `[RATIO_DECIDENDI]`, and `[FINAL_ORDER]` along Indian section/proviso boundaries (`Section` / `Article` / `Proviso` / `Explanation`), isolating losing counsel submissions (`counsel_leakage_rate = 0.0` under `hybrid_full`).
-2. **Temporal Code-Era Crosswalk (`1 July 2024` Offence-Date Routing)**
-   - Pre-`2024-07-01` offences route to **IPC 1860 / CrPC 1973 / Indian Evidence Act 1872**; post-`2024-07-01` offences route to **BNS 2023 / BNSS 2023 / BSA 2023**, including non-bijective transitions (`Section 152 BNS` vs `Section 124A IPC`, `Section 103 BNS` vs `Section 302 IPC`, `Section 63 BSA` vs `Section 65B IEA`).
-3. **Deterministic Citation Verification & Two-Signal Abstention**
-   - Oral viva (`Module 1`) scores `citation_accuracy` deterministically via [`citations.py`](../services/module1_multimodal/citations.py) enriched live by Module 3's `/m3/verify-citation` endpoint—never LLM-guessed.
-   - [`services/module3_rag/verifier.py`](../services/module3_rag/verifier.py) enforces two-signal retrieval abstention (`sim >= 0.675` and `(overlap >= 0.22 or bm25_raw >= 12.4)`) plus post-generation citation checking so out-of-corpus queries deterministically return `"not found in sources"`.
-4. **Two-Phase Compute & Extensibility Roadmap**
-   - **Phase 1 (Current — 6 GB RTX 3050 + CPU Inference):** Keeps embeddings (`FastEmbed BAAI/bge-small-en-v1.5` CPU) and ASR (`faster-whisper` CPU) off VRAM so custom Transformer training (Module 2) and 4-bit QLoRA (Module 4 `Qwen/Qwen3-1.7B`) fit comfortably in 6 GB VRAM.
-   - **Phase 2 (Implemented & Extensible — Trilingual Legal ASR + Institutional GPU Scale):** [`SraVaaniASRProvider`](../services/audio_viva_worker/main.py) supports both HTTP bridging (`SRAVANI_SERVICE_URL` → [`serve_sravani.py`](../services/sravani_asr/serve_sravani.py)) and direct local NeMo inference with **IISc SraVaani-Legal-IN-v3** (`14.78h` real Supreme Court + Hindi + Telugu + BNS adaptation, paired with [`legal_asr_norm.py`](../shared/nyayasetu_shared/legal_asr_norm.py)), while `MODULE4_BASE_MODEL` allows swapping `Qwen/Qwen3-1.7B` for larger Indic/legal base models (`7B–14B`) without changing API contracts.
+1. **Public Auth Service ([`services/auth_service/main.py`](../services/auth_service/main.py))**
+   - Supports open account creation (`POST /auth/signup`), authentication (`POST /auth/login`), token rotation (`POST /auth/refresh`), and identity check (`GET /auth/me`).
+   - Uses Argon2id (`pwdlib`) password hashing persisted in MongoDB (`nyayasetu.users`) and HS256 JWT access/refresh tokens validated via [`shared/nyayasetu_shared/auth.py`](../shared/nyayasetu_shared/auth.py).
 
-## 3. Security & RBAC Matrix
+2. **Hybrid 7,140-Judgment Case Engine ([`services/case_engine/`](../services/case_engine/main.py))**
+   - **Offline Index Builder ([`build_case_index.py`](../services/case_engine/build_case_index.py)):** Parses `10` modern landmark Supreme Court cases (`data/corpus/judgments/`), `7,130` real Supreme Court judgments (`ninadn/indian-legal`), and `41` Indian Bare Act provisions (`BNS/BNSS/BSA 2023`, `IPC/CrPC/IEA`, `Constitution of India`) into `sc_cases.sqlite` (with SQLite FTS5) and `sc_embeddings.npy` (`float16` unit-normalized `BAAI/bge-small-en-v1.5` embeddings).
+   - **Metadata Parser ([`parser.py`](../services/case_engine/parser.py)):** Extracts File / Case Numbers, Judgment Years & Litigation Spans, Hon'ble Judges, Petitioners & Opponents, Counsel names, Lower-Court Forwardings / Appeal History, Cited Sections, and Holdings directly from primary judgment headers.
+   - **Download Generator (`GET /cases/{case_id}/download`):** Streams full court dossiers + judgment bodies as formatted `.pdf` (`PyMuPDF`) or `.txt`.
+   - **Dual-Engine Comparison:** Switches cleanly between **`NyayaSetu Local AI`** (`POST /search/nyayasetu`) and **`Gemini`** (`POST /search/gemini`).
 
-Implemented in [`shared/nyayasetu_shared/auth.py`](../shared/nyayasetu_shared/auth.py) and [`services/auth_service/main.py`](../services/auth_service/main.py) using Argon2id password hashing and HS256 JWT (`access` 30m + `refresh` 7d tokens):
+3. **Backend Voice-to-Dossier Pipeline (`POST /search/voice` + [`services/audio_viva_worker/main.py`](../services/audio_viva_worker/main.py))**
+   - Frontend captures audio via `MediaRecorder` or file upload without browser speech APIs.
+   - `voice-worker` decodes audio via `ffmpeg` (`highpass=f=80,loudnorm` to 16 kHz mono float32 PCM), runs **IISc SraVaani-Legal-IN-v3** (when `SRAVANI_SERVICE_URL` is configured) or offline quantized **Faster-Whisper Small (`int8` CTranslate2)**, restores Indian legal terminology via [`legal_asr_norm.py`](../shared/nyayasetu_shared/legal_asr_norm.py), strips spoken filler words in `_clean_spoken_legal_query`, and dispatches directly into the active Case Finder engine.
 
-| Endpoint Group | `student` | `faculty` | `admin` | Unauthenticated |
-| :--- | :---: | :---: | :---: | :---: |
-| `/m1/text`, `/m1/video`, `/m1/image` | ✅ | ✅ | ✅ | ❌ `401` |
-| `/m1/audio`, `/m1/viva/my-scores` | ✅ | ❌ `403` | ❌ `403` | ❌ `401` |
-| `/m1/viva/scores` | ❌ `403` | ✅ | ✅ | ❌ `401` |
-| `/m2/*`, `/m3/query`, `/m3/sources`, `/m3/verify-citation`, `/m4/*` | ✅ | ✅ | ✅ | ❌ `401` |
-| `/m3/admin/reingest`, `/m3/admin/sources` | ❌ `403` | ❌ `403` | ✅ | ❌ `401` |
+4. **Frontend ([`frontend/src/`](../frontend/src/App.tsx))**
+   - NyaayAI editorial palette (`#16352F` Pine, `#5F1527` Maroon, `#F6F4EC` Warm Stone, `#F6F1E3` Parchment) paired with Adalat AI clean hairline grids, `#FDB72E` accent dots, `Schibsted Grotesk` + `Literata` typography, and responsive mobile breakpoints (`<=600px`, `<=809px`, `<=960px`).

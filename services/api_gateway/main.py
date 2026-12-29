@@ -16,6 +16,7 @@ from nyayasetu_shared.schemas import ErrorResponse
 SERVICE_ROUTES: dict[str, str] = {
     "auth": os.getenv("AUTH_SERVICE_URL", "http://auth-service:8001"),
     "cases": os.getenv("CASE_ENGINE_URL", "http://case-engine:8004"),
+    "voice": os.getenv("VOICE_WORKER_URL", "http://voice-worker:8006"),
     "frontend": os.getenv("FRONTEND_URL", "http://frontend:80"),
 }
 
