@@ -114,7 +114,11 @@ def extract_sc_dossier_fields(raw_text: str, summary_text: str = "", default_tit
     p_m = _PARTY_APPELLANT_RE.search(body_sample[:3200])
     if p_m:
         cand = p_m.group(1).strip(" ,.")
-        if 3 <= len(cand) <= 65 and not cand.lower().startswith(("judgment", "court", "appeal", "present")):
+        if (
+            3 <= len(cand) <= 65
+            and not cand.lower().startswith(("judgment", "court", "appeal", "present", "no.", "no ", "nos"))
+            and not re.match(r"^(?:no\.?\s*\d+|\d+|one|two)$", cand, re.I)
+        ):
             petitioner = cand
     r_m = _PARTY_RESPONDENT_RE.search(head[:2200] + " " + body_sample[:3200])
     if r_m:
@@ -122,14 +126,20 @@ def extract_sc_dossier_fields(raw_text: str, summary_text: str = "", default_tit
         if cand_r.lower() not in ("the respondent",):
             respondent = cand_r
 
-    # Cited Sections (deduped up to 8)
+    # Cited Sections (keep only sections anchored to an Act/Code or Constitutional Article)
     raw_secs = _SECTION_RE.findall(body_sample + " " + (summary_text or ""))
     seen_s: set[str] = set()
     sections_cited: list[str] = []
     for s in raw_secs:
         norm_s = _clean_ocr(s).strip(" .,:;")
         key = norm_s.lower()
-        if len(norm_s) >= 6 and key not in seen_s:
+        has_act_context = bool(
+            re.search(
+                r"(?:article|constitution|ipc|i\.p\.c|crpc|cr\.p\.c|bns|bnss|bsa|iea|evidence|income|contract|arbitration|companies|motor|corruption|property|act|code)",
+                key,
+            )
+        )
+        if has_act_context and len(norm_s) >= 8 and key not in seen_s:
             seen_s.add(key)
             sections_cited.append(norm_s)
         if len(sections_cited) >= 8:
@@ -137,6 +147,7 @@ def extract_sc_dossier_fields(raw_text: str, summary_text: str = "", default_tit
 
     # Holdings / Summary
     holdings = _clean_ocr(summary_text) if summary_text and len(summary_text.strip()) > 30 else _clean_ocr((raw_text or "")[400:1300])
+    holdings = re.sub(r"^[%#*_`\s]+", "", holdings).strip()
     if len(holdings) > 950:
         holdings = holdings[:947].rsplit(" ", 1)[0] + "..."
 

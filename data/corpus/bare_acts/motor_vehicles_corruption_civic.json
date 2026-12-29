@@ -1,0 +1,79 @@
+{
+  "act_name": "Motor Vehicles Act 1988, Prevention of Corruption Act 1988 & Everyday Civil Statutes",
+  "short_code": "MVA/PCA/TPA/NI",
+  "code_era": "indian_law",
+  "sections": [
+    {
+      "number": "3 & 181",
+      "citation_ref": "Section 3 read with Section 181, Motor Vehicles Act, 1988 (Amended 2019)",
+      "heading": "Driving a motor vehicle without a valid driving licence",
+      "text": "Section 3 mandates that no person shall drive a motor vehicle in any public place unless they hold an effective driving licence issued to them authorizing them to drive the vehicle. Under Section 181 (as amended in 2019), whoever drives a motor vehicle without a valid driving licence is punishable with imprisonment up to three months, or with a fine of Rs. 5,000, or both."
+    },
+    {
+      "number": "130 & 177",
+      "citation_ref": "Section 130 read with Section 177, Motor Vehicles Act, 1988",
+      "heading": "Duty to produce driving licence and vehicle documents to police on demand",
+      "text": "Under Section 130, the driver of a motor vehicle in any public place shall, on demand by any police officer in uniform, produce their driving licence, certificate of registration, insurance, and PUC for examination (physical or DigiLocker/mParivahan electronic copy). Contravention attracts general penalty under Section 177 (Rs. 500 first offence, Rs. 1,500 subsequent offence)."
+    },
+    {
+      "number": "200",
+      "citation_ref": "Section 200, Motor Vehicles Act, 1988 (Spot Compounding & Official E-Challan Receipt)",
+      "heading": "Compounding of traffic offences requires an official challan receipt and portal entry",
+      "text": "Under Section 200, specified traffic offences (including Section 181 driving without licence) may be compounded only by officers notified by the State Government for the prescribed compounding fee, AND an official printed/digital e-challan receipt must be issued and recorded on the official Vahan/Parivahan portal. Collecting cash on the spot without issuing a receipt or entering it on the portal is unauthorized and illegal."
+    },
+    {
+      "number": "196",
+      "citation_ref": "Section 196, Motor Vehicles Act, 1988",
+      "heading": "Driving uninsured motor vehicle",
+      "text": "Punishes driving or causing a motor vehicle to be driven without third-party insurance in force under Chapter XI with imprisonment up to three months, or fine of Rs. 2,000 (first offence) and Rs. 4,000 (subsequent offence), or both."
+    },
+    {
+      "number": "185",
+      "citation_ref": "Section 185, Motor Vehicles Act, 1988",
+      "heading": "Driving by a drunken person or person under influence of drugs",
+      "text": "Punishes driving with blood alcohol exceeding 30 mg per 100 ml detected by breathalyzer with fine up to Rs. 10,000 and/or imprisonment up to six months for first offence."
+    },
+    {
+      "number": "7",
+      "citation_ref": "Section 7, Prevention of Corruption Act, 1988 (Amended 2018)",
+      "heading": "Public servant taking bribe or unrecorded undue advantage on the spot",
+      "text": "Any public servant (including a traffic police officer) who obtains, accepts, or attempts to obtain from any person an undue advantage (such as demanding or pocketing Rs. 2,000 cash on the spot without issuing an official challan/receipt or entering it in the portal) with intention to perform or refrain from performing public duty commits an offence punishable with imprisonment of 3 to 7 years and fine. Citizens may report to the Anti-Corruption Bureau (ACB), State Vigilance, or Traffic Police Grievance Portal."
+    },
+    {
+      "number": "198 BNS",
+      "citation_ref": "Section 198 BNS 2023 (Section 166 IPC 1860)",
+      "heading": "Public servant disobeying direction of law with intent to cause injury",
+      "text": "Whoever, being a public servant, knowingly disobeys any direction of the law as to the way in which they are to conduct themselves (such as bypassing mandatory e-challan, body-camera/mic, or portal entry rules while collecting money) intending or knowing it likely to cause injury to any person shall be punished with simple imprisonment up to one year, or fine, or both."
+    },
+    {
+      "number": "308 BNS",
+      "citation_ref": "Section 308 BNS 2023 (Section 383/384 IPC 1860)",
+      "heading": "Extortion by putting a person in fear of injury or wrongful seizure",
+      "text": "Whoever intentionally puts any person in fear of injury (including threatening wrongful arrest, vehicle seizure, or false prosecution unless cash is handed over privately) and thereby dishonestly induces the person to deliver cash or property commits extortion."
+    },
+    {
+      "number": "173 BNSS",
+      "citation_ref": "Section 173 BNSS 2023 (Section 154 CrPC 1973)",
+      "heading": "Right to lodge FIR, e-FIR, or Vigilance complaint against illegal spot collection",
+      "text": "Mandates registration of FIR / e-FIR whenever information discloses a cognizable offence (including extortion or bribery under Section 7 Prevention of Corruption Act). If local police refuse registration, the complainant may send the substance in writing to the Superintendent of Police / DCP under Section 173(4) BNSS or approach the Judicial Magistrate under Section 175(3) BNSS."
+    },
+    {
+      "number": "106 & 111 TPA",
+      "citation_ref": "Section 106 & Section 111, Transfer of Property Act, 1882",
+      "heading": "Landlord-tenant lease duration, notice to quit, and lawful eviction",
+      "text": "Governs termination of residential/commercial leases between landlord and tenant by valid written notice (15 days for month-to-month leases, 6 months for agricultural/manufacturing leases) and grounds for determination of lease under Section 111 without forcible eviction."
+    },
+    {
+      "number": "138 NI Act",
+      "citation_ref": "Section 138, Negotiable Instruments Act, 1881",
+      "heading": "Dishonour of cheque for insufficiency of funds",
+      "text": "Criminalizes cheque bounce when a cheque issued for legally enforceable debt is returned unpaid, provided statutory demand notice is sent within 30 days of bank return memo and drawer fails to pay within 15 days."
+    },
+    {
+      "number": "66C & 66D IT Act",
+      "citation_ref": "Section 66C & Section 66D, Information Technology Act, 2000",
+      "heading": "Identity theft and cheating by personation using computer resource (cyber fraud)",
+      "text": "Punishes fraudulent use of another person's electronic signature, password, UPI/banking credentials (Section 66C) and cheating by personation online via phone/portal/messaging (Section 66D) with imprisonment up to three years and fine."
+    }
+  ]
+}

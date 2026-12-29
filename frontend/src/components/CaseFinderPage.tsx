@@ -415,8 +415,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                     </span>
                     <span className="dossier-meta-val">
                       {c.petitioner ? <strong>{c.petitioner}</strong> : null}
-                      {c.petitioner && c.petitioner_counsel ? ' — ' : null}
-                      {c.petitioner_counsel || (!c.petitioner ? 'See judgment header' : '')}
+                      {c.petitioner && c.petitioner_counsel ? ' · Counsel: ' : null}
+                      {!c.petitioner && c.petitioner_counsel ? `Counsel: ${c.petitioner_counsel}` : c.petitioner_counsel || (!c.petitioner ? 'See judgment header' : '')}
                     </span>
                   </div>
 
@@ -426,8 +426,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                     </span>
                     <span className="dossier-meta-val">
                       {c.respondent ? <strong>{c.respondent}</strong> : null}
-                      {c.respondent && c.respondent_counsel ? ' — ' : null}
-                      {c.respondent_counsel || (!c.respondent ? 'See judgment header' : '')}
+                      {c.respondent && c.respondent_counsel ? ' · Counsel: ' : null}
+                      {!c.respondent && c.respondent_counsel ? `Counsel: ${c.respondent_counsel}` : c.respondent_counsel || (!c.respondent ? 'See judgment header' : '')}
                     </span>
                   </div>
                 </div>

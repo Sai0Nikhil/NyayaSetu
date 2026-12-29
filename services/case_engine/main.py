@@ -33,14 +33,19 @@ DATA_DIR = Path(os.getenv("CASES_DATA_DIR", str(ROOT / "data" / "cases")))
 SQLITE_PATH = DATA_DIR / "sc_cases.sqlite"
 EMB_PATH = DATA_DIR / "sc_embeddings.npy"
 IDS_PATH = DATA_DIR / "sc_case_ids.json"
+STAT_EMB_PATH = DATA_DIR / "statute_embeddings.npy"
+STAT_IDS_PATH = DATA_DIR / "statute_ids.json"
 EMBED_MODEL = os.getenv("EMBEDDING_MODEL", "BAAI/bge-small-en-v1.5")
 
 _STOPWORDS = frozenset(
     {
-        "the", "and", "for", "with", "that", "this", "from", "have", "what", "which", "who",
+        "the", "and", "for", "with", "that", "this", "from", "have", "having", "what", "which", "who",
         "when", "where", "how", "about", "into", "under", "was", "were", "are", "is", "can",
         "you", "my", "our", "case", "court", "law", "legal", "please", "tell", "find", "give",
-        "problem", "issue", "related", "indian", "india", "someone", "person",
+        "problem", "issue", "related", "indian", "india", "someone", "person", "actually", "caught",
+        "only", "than", "then", "they", "them", "there", "here", "been", "being", "left", "portal",
+        "anything", "something", "nothing", "asking", "doing", "things", "like", "spot", "rupees",
+        "charged", "registered", "police", "order", "ordered", "mic", "without", "not",
     }
 )
 
@@ -50,6 +55,8 @@ class CaseStore:
         self.conn: sqlite3.Connection | None = None
         self.embeddings: np.ndarray | None = None
         self.case_ids: list[str] = []
+        self.statute_embeddings: np.ndarray | None = None
+        self.statute_ids: list[str] = []
         self.embedder: TextEmbedding | None = None
         self.total_judgments: int = 0
         self.total_statutes: int = 0
@@ -72,6 +79,9 @@ class CaseStore:
         if EMB_PATH.exists() and IDS_PATH.exists():
             self.embeddings = np.load(EMB_PATH).astype(np.float32)
             self.case_ids = json.loads(IDS_PATH.read_text(encoding="utf-8"))
+        if STAT_EMB_PATH.exists() and STAT_IDS_PATH.exists():
+            self.statute_embeddings = np.load(STAT_EMB_PATH).astype(np.float32)
+            self.statute_ids = json.loads(STAT_IDS_PATH.read_text(encoding="utf-8"))
         self.embedder = TextEmbedding(model_name=EMBED_MODEL)
 
     def close(self) -> None:
@@ -100,20 +110,69 @@ def _tokenize_query(text: str) -> list[str]:
     out: list[str] = []
     seen: set[str] = set()
     for tok in raw:
-        if tok not in _STOPWORDS and tok not in seen:
+        if tok not in _STOPWORDS and tok not in seen and not (tok.isdigit() and int(tok) > 600):
             seen.add(tok)
             out.append(tok)
     return out[:14]
 
 
-def _match_statutes(conn: sqlite3.Connection, query: str, limit: int = 5) -> list[StatuteMatch]:
+def _embed_query(query: str) -> np.ndarray | None:
+    if store.embedder is None:
+        return None
+    q_vec = next(store.embedder.embed([query])).astype(np.float32)
+    norm = np.linalg.norm(q_vec)
+    if norm > 0:
+        q_vec /= norm
+    return q_vec
+
+
+def _match_statutes(
+    conn: sqlite3.Connection,
+    query: str,
+    q_vec: np.ndarray | None = None,
+    limit: int = 5,
+) -> list[StatuteMatch]:
     tokens = _tokenize_query(query)
+    q_nums = set(re.findall(r"\b\d+[a-z]?\b", query.lower()))
+    token_res = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in tokens]
+
+    # Prefer semantic similarity when statute_embeddings.npy is loaded
+    if q_vec is not None and store.statute_embeddings is not None and len(store.statute_embeddings) > 0:
+        ssims = store.statute_embeddings @ q_vec
+        rows_by_id = {
+            r["statute_id"]: r
+            for r in conn.execute("SELECT statute_id, section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
+        }
+        scored_sem: list[tuple[float, sqlite3.Row]] = []
+        for idx, sid in enumerate(store.statute_ids):
+            r = rows_by_id.get(sid)
+            if r is None:
+                continue
+            sim = float(ssims[idx])
+            sec_low = r["section"].lower()
+            blob = r["search_blob"]
+            lex_bonus = 0.03 * sum(1 for _, pat in token_res if pat.search(blob))
+            sec_bonus = 0.12 * sum(1 for n in q_nums if re.search(rf"\b{re.escape(n)}\b", sec_low))
+            total = sim + lex_bonus + sec_bonus
+            if sim >= 0.56 or sec_bonus > 0 or lex_bonus >= 0.09:
+                scored_sem.append((total, r))
+        scored_sem.sort(key=lambda x: x[0], reverse=True)
+        if scored_sem:
+            return [
+                StatuteMatch(
+                    section=r["section"],
+                    act_name=r["act_name"],
+                    title=r["title"],
+                    summary=r["summary"],
+                    era=r["era"],
+                )
+                for _, r in scored_sem[:limit]
+            ]
+
     if not tokens:
         return []
     rows = conn.execute("SELECT section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
     scored: list[tuple[float, sqlite3.Row]] = []
-    q_nums = set(re.findall(r"\b\d+[a-z]?\b", query.lower()))
-    token_res = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in tokens]
     for r in rows:
         blob = r["search_blob"]
         sec_low = r["section"].lower()
@@ -124,7 +183,6 @@ def _match_statutes(conn: sqlite3.Connection, query: str, limit: int = 5) -> lis
         for n in q_nums:
             if re.search(rf"\b{re.escape(n)}\b", sec_low):
                 score += 3.0
-        # Require either exact section/title match or >=2 distinct keyword hits to avoid noisy statutes
         if score >= 2.0 or title_hits >= 1.5:
             scored.append((score, r))
     scored.sort(key=lambda x: x[0], reverse=True)
@@ -176,41 +234,58 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         raise HTTPException(status_code=503, detail="Local legal corpus is not loaded.")
 
     tokens = _tokenize_query(query)
-    rrf: dict[int, float] = {}
+    q_vec = _embed_query(query)
+    scores: dict[int, float] = {}
+    sims: np.ndarray | None = None
 
-    # 1. Dense semantic ranking across all indexed Supreme Court judgments
-    if store.embeddings is not None and store.embedder is not None and len(store.embeddings) > 0:
-        q_vec = next(store.embedder.embed([query])).astype(np.float32)
-        norm = np.linalg.norm(q_vec)
-        if norm > 0:
-            q_vec /= norm
+    # 1. Semantic-first dense ranking across all indexed Supreme Court judgments
+    if store.embeddings is not None and q_vec is not None and len(store.embeddings) > 0:
         sims = store.embeddings @ q_vec
         cand_k = min(80, len(sims))
         top_dense = np.argpartition(-sims, cand_k - 1)[:cand_k]
         top_dense = top_dense[np.argsort(-sims[top_dense])]
+        top_sim = float(sims[top_dense[0]]) if len(top_dense) > 0 else 0.0
+        min_sim = max(0.57, top_sim - 0.032)
         for rank, idx in enumerate(top_dense):
-            rrf[int(idx)] = rrf.get(int(idx), 0.0) + 1.0 / (45.0 + rank)
+            sim_val = float(sims[idx])
+            if sim_val >= min_sim:
+                scores[int(idx)] = (0.78 * sim_val) + (0.10 / (25.0 + rank))
 
-    # 2. Lexical FTS5 ranking
+    # 2. Focused FTS5 lexical boost using substantive domain tokens only
     if tokens:
         fts_expr = " OR ".join(f'"{t}"' for t in tokens)
         try:
             fts_rows = store.conn.execute(
-                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 80",
+                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 60",
                 (fts_expr,),
             ).fetchall()
             for rank, fr in enumerate(fts_rows):
                 rid = int(fr[0])
-                rrf[rid] = rrf.get(rid, 0.0) + 1.0 / (45.0 + rank)
+                if sims is None or float(sims[rid]) >= 0.59:
+                    scores[rid] = scores.get(rid, 0.0) + (0.22 / (20.0 + rank))
         except sqlite3.OperationalError:
             pass
 
-    # Small priority boost for curated landmark modern authorities when directly matched
-    for rid in list(rrf.keys()):
-        if rid < 10:
-            rrf[rid] *= 1.15
+    # 3. Direct statutory code / landmark name boost (e.g. 498A, 35(3), Puttaswamy, Arnesh Kumar)
+    q_codes = set(re.findall(r"\b(?:498a|41a|65b|66a|124a|35|85|103|152|302|438|482|19|21|32|368)\b", query.lower()))
+    if q_codes:
+        cur_rows = store.conn.execute("SELECT row_idx, case_title, sections_cited FROM cases WHERE row_idx < 20 OR row_idx IN ({})".format(
+            ",".join(str(k) for k in list(scores.keys())[:40]) if scores else "0"
+        )).fetchall()
+        for r in cur_rows:
+            blob_c = f"{r['case_title']} {r['sections_cited']}".lower()
+            hits_c = sum(1 for qc in q_codes if re.search(rf"\b{re.escape(qc)}\b", blob_c))
+            if hits_c > 0:
+                rid = int(r["row_idx"])
+                base = float(sims[rid]) * 0.78 if sims is not None else 0.4
+                scores[rid] = max(scores.get(rid, base), base) + (0.09 * hits_c)
 
-    ranked_ids = [rid for rid, _ in sorted(rrf.items(), key=lambda x: x[1], reverse=True)[:top_k]]
+    # Small priority boost for curated landmark modern authorities when directly relevant
+    for rid in list(scores.keys()):
+        if rid < 10:
+            scores[rid] *= 1.08
+
+    ranked_ids = [rid for rid, _ in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]]
     dossiers: list[CourtCaseDossier] = []
     if ranked_ids:
         placeholders = ",".join("?" for _ in ranked_ids)
@@ -221,9 +296,9 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         row_map = {int(r["row_idx"]): r for r in rows}
         for rid in ranked_ids:
             if rid in row_map:
-                dossiers.append(_row_to_dossier(row_map[rid], score=rrf[rid]))
+                dossiers.append(_row_to_dossier(row_map[rid], score=scores[rid]))
 
-    statutes = _match_statutes(store.conn, query, limit=5)
+    statutes = _match_statutes(store.conn, query, q_vec=q_vec, limit=5)
     applicable_sections: list[str] = []
     seen_sec: set[str] = set()
     for st in statutes:
@@ -243,7 +318,7 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
             else ""
         )
         case_part = (
-            f"Retrieved {len(dossiers)} verified Supreme Court case dossiers from {store.total_judgments:,} indexed Indian judgments "
+            f"Retrieved {len(dossiers)} relevant Supreme Court case dossiers from {store.total_judgments:,} indexed Indian judgments "
             f"(spanning {store.years_covered}), led by {dossiers[0].case_title}"
             + (f" [{dossiers[0].file_number}]" if dossiers[0].file_number else "")
             + "."
