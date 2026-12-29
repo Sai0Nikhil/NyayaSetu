@@ -23,6 +23,14 @@ export interface StatuteMatch {
   era: string;
 }
 
+export interface ChronologyStep {
+  step_id: string;
+  year_label: string;
+  stage: string;
+  short_label: string;
+  detail: string;
+}
+
 export interface CourtCaseDossier {
   case_id: string;
   case_title: string;
@@ -39,6 +47,7 @@ export interface CourtCaseDossier {
   forwardings: string | null;
   sections_cited: string[];
   holdings: string;
+  chronology?: ChronologyStep[];
   source_label: string;
   download_txt_url: string | null;
   download_pdf_url: string | null;

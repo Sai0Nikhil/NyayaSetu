@@ -5,6 +5,7 @@ from nyayasetu_shared.errors import register_json_error_handlers
 from nyayasetu_shared.schemas import (
     CaseSearchRequest,
     CaseSearchResponse,
+    ChronologyStep,
     CorpusStatsResponse,
     CourtCaseDossier,
     ErrorResponse,
@@ -20,6 +21,7 @@ from nyayasetu_shared.schemas import (
 __all__ = [
     "CaseSearchRequest",
     "CaseSearchResponse",
+    "ChronologyStep",
     "CorpusStatsResponse",
     "CourtCaseDossier",
     "CurrentUser",

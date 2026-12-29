@@ -23,10 +23,12 @@ from nyayasetu_shared.legal_asr_norm import restore_legal_citations
 from nyayasetu_shared.schemas import (
     CaseSearchRequest,
     CaseSearchResponse,
+    ChronologyStep,
     CorpusStatsResponse,
     CourtCaseDossier,
     StatuteMatch,
 )
+from services.case_engine.parser import build_chronology_steps
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.getenv("CASES_DATA_DIR", str(ROOT / "data" / "cases")))
@@ -205,6 +207,16 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
     except ValueError:
         secs = []
     clean_holdings = re.sub(r"^[%#*_`\s]+", "", str(row["holdings"] or "")).strip()
+    raw_chronology = build_chronology_steps(
+        case_title=row["case_title"],
+        file_number=row["file_number"],
+        judgment_year=row["judgment_year"],
+        years_elapsed=row["years_elapsed"],
+        timeline=row["timeline"],
+        judge=row["judge"],
+        forwardings=row["forwardings"],
+        holdings=clean_holdings,
+    )
     return CourtCaseDossier(
         case_id=cid,
         case_title=row["case_title"],
@@ -221,6 +233,7 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         forwardings=row["forwardings"],
         sections_cited=secs,
         holdings=clean_holdings,
+        chronology=[ChronologyStep(**step) for step in raw_chronology],
         source_label=row["source_label"],
         download_txt_url=f"/api/cases/{cid}/download?format=txt",
         download_pdf_url=f"/api/cases/{cid}/download?format=pdf",

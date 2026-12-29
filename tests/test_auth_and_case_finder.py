@@ -207,6 +207,16 @@ def test_nyayasetu_local_search_gemini_guard_and_pdf_txt_download(tmp_path):
         assert dossier["judge"] == "Chandramauli Kr. Prasad, J."
         assert dossier["download_pdf_url"].endswith("format=pdf")
         assert dossier["download_txt_url"].endswith("format=txt")
+        assert len(dossier["chronology"]) == 4
+        assert [step["step_id"] for step in dossier["chronology"]] == [
+            "origin",
+            "appeals",
+            "supreme_court",
+            "judgment",
+        ]
+        for step in dossier["chronology"]:
+            assert 1 <= len(step["short_label"].split()) <= 6
+            assert step["detail"]
 
         # Download TXT
         txt_dl = client.get("/cases/landmark_arnesh_kumar_2014/download?format=txt")

@@ -15,6 +15,7 @@ import {
   Volume2,
 } from 'lucide-react';
 import { api, type CaseSearchResponse, type CorpusStatsResponse } from '../api/client';
+import { CaseChronologyTree } from './CaseChronologyTree';
 
 interface Props {
   stats: CorpusStatsResponse | null;
@@ -532,6 +533,10 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   <div className="dossier-forwarding">
                     <strong>Lower-Court Forwardings / Appeal History:</strong> {c.forwardings}
                   </div>
+                )}
+
+                {c.chronology && c.chronology.length > 0 && (
+                  <CaseChronologyTree steps={c.chronology} court={c.court} />
                 )}
 
                 <div className="paper-card" style={{ marginTop: 12 }}>

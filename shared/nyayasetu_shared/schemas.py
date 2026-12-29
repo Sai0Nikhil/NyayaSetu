@@ -68,6 +68,14 @@ class StatuteMatch(BaseModel):
     era: str = "indian_law"
 
 
+class ChronologyStep(BaseModel):
+    step_id: str
+    year_label: str
+    stage: str
+    short_label: str
+    detail: str
+
+
 class CourtCaseDossier(BaseModel):
     """Structured court record extracted from real Indian Supreme Court judgments or bare-act authorities."""
 
@@ -86,6 +94,7 @@ class CourtCaseDossier(BaseModel):
     forwardings: Optional[str] = None
     sections_cited: list[str] = Field(default_factory=list)
     holdings: str
+    chronology: list[ChronologyStep] = Field(default_factory=list)
     source_label: str = "Supreme Court Judgment Corpus"
     download_txt_url: Optional[str] = None
     download_pdf_url: Optional[str] = None
