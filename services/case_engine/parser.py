@@ -41,10 +41,14 @@ _PARTY_RESPONDENT_RE = re.compile(
 )
 
 _SECTION_RE = re.compile(
-    r"\b(?:Articles?|Sections?|Sec\.|u/s)\s+\d+[A-Za-z]?(?:\(\d+\))?(?:\([a-z0-9]+\))?(?:\s+(?:of\s+the\s+)?(?:Constitution|IPC|I\.P\.C\.|CrPC|Cr\.P\.C\.|BNS|BNSS|BSA|IEA|Evidence Act|Income[- ]tax Act|Contract Act|Arbitration Act|Companies Act))?",
+    r"\b(?:Articles?|Art\.|Sections?|Sec\.|u/s|s\.)\s*\d+[A-Za-z]?(?:\(\d+\))?(?:\([a-z0-9]+\))?(?:\s+(?:of\s+(?:the\s+)?)?(?:Constitution|IPC|I\.P\.C\.|Cr\.?PC|Cr\.P\.C\.|BNS|BNSS|BSA|IEA|Evidence Act|Income[- ]tax Act|Contract Act|Arbitration Act|Companies Act|Motor Vehicles Act|NI Act|Negotiable Instruments Act))?",
     re.I,
 )
 _YEAR_RE = re.compile(r"\b(19[4-9]\d|20[0-2]\d)\b")
+_ACT_YEAR_RE = re.compile(
+    r"(?:Act|Code|Sanhita|Adhiniyam|Rules|Regulations|Constitution|Cr\.?P\.?C\.?|I\.?P\.?C\.?)\s*,?\s*(?:of\s+)?(19[4-9]\d|20[0-2]\d)\b",
+    re.I,
+)
 
 
 def _clean_ocr(text: str) -> str:
@@ -97,8 +101,9 @@ def extract_sc_dossier_fields(raw_text: str, summary_text: str = "", default_tit
     # Lower court / forwarding chain
     forwardings = _pick_first_clean(_FORWARDING_RE.search(head), 260) or _pick_first_clean(_PAREN_FROM_RE.search(head), 260)
 
-    # Years & Litigation Span
-    years = sorted({int(y) for y in _YEAR_RE.findall(head[:1800]) if 1947 <= int(y) <= CURRENT_YEAR})
+    # Years & Litigation Span (exclude statutory enactment years like "Act, 1973" / "CrPC, 1973")
+    head_no_act_years = _ACT_YEAR_RE.sub(" ", head[:1800])
+    years = sorted({int(y) for y in _YEAR_RE.findall(head_no_act_years) if 1947 <= int(y) <= CURRENT_YEAR})
     judgment_year = max(years) if years else None
     years_elapsed = (max(years) - min(years)) if len(years) >= 2 else None
     timeline = None

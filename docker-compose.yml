@@ -68,6 +68,8 @@ services:
       - CASES_DATA_DIR=/app/data/cases
       - EMBEDDING_MODEL=BAAI/bge-small-en-v1.5
       - VOICE_WORKER_URL=http://voice-worker:8006
+    volumes:
+      - ./data/cases:/app/data/cases
     depends_on:
       voice-worker:
         condition: service_healthy

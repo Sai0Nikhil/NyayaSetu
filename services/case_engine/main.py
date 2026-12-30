@@ -471,6 +471,13 @@ async def corpus_stats() -> CorpusStatsResponse:
     )
 
 
+@app.post("/corpus/reload", response_model=CorpusStatsResponse)
+async def corpus_reload(_user: CurrentUser = Depends(get_current_user)) -> CorpusStatsResponse:
+    store.close()
+    store.load()
+    return await corpus_stats()
+
+
 def _prepare_multilingual_search(raw_query: str, language_hint: str = "auto") -> tuple[str, str, str | None]:
     """Detect Telugu/Hindi text and bridge it to English for 7,140 SC cases & Bare Acts search."""
     cleaned = clean_multilingual_spoken_query(raw_query)
