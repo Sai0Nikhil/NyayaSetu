@@ -1,0 +1,142 @@
+[
+  {
+    "id": "en_bribe_traffic_01",
+    "lang": "en",
+    "query": "Actually I have been caught by police for not having driving license and I have been charged rupees 2000 on spot only and they have not registered the complaint in any portal or given challan",
+    "expected_statute_any": ["Motor Vehicles Act", "Prevention of Corruption Act", "200", "181"],
+    "forbidden_case_terms": ["prostitution", "brothel", "immoral traffic"]
+  },
+  {
+    "id": "en_bribe_traffic_02",
+    "lang": "en",
+    "query": "I was driving without RC book, traffic constable demanded 1500 cash under the table without e-challan receipt",
+    "expected_statute_any": ["Prevention of Corruption Act", "Motor Vehicles Act", "200"],
+    "forbidden_case_terms": ["prostitution", "brothel"]
+  },
+  {
+    "id": "en_arrest_notice_03",
+    "lang": "en",
+    "query": "Police arrested my brother without notice in a Section 498A IPC matrimonial complaint",
+    "expected_statute_any": ["35(3)", "BNSS", "85 BNS", "173"],
+    "expected_case_any": ["Arnesh Kumar"]
+  },
+  {
+    "id": "en_anticipatory_bail_04",
+    "lang": "en",
+    "query": "Can anticipatory bail under Section 482 BNSS or 438 CrPC continue until end of trial without fixed expiry",
+    "expected_statute_any": ["482 BNSS", "438", "Article 21"],
+    "expected_case_any": ["Sushila Aggarwal", "Satender Kumar Antil"]
+  },
+  {
+    "id": "en_cheque_138_05",
+    "lang": "en",
+    "query": "Cheque bounced due to insufficient funds under Section 138 Negotiable Instruments Act and High Court quashing",
+    "expected_statute_any": ["138", "Negotiable Instruments"],
+    "expected_case_any": []
+  },
+  {
+    "id": "en_privacy_06",
+    "lang": "en",
+    "query": "Right to privacy fundamental right violation under Article 21 Aadhaar proportionality test",
+    "expected_statute_any": ["Article 21"],
+    "expected_case_any": ["Puttaswamy"]
+  },
+  {
+    "id": "en_shutdown_07",
+    "lang": "en",
+    "query": "Government ordered prolonged internet shutdown violating freedom of speech Article 19(1)(a)",
+    "expected_statute_any": ["Article 19", "163"],
+    "expected_case_any": ["Anuradha Bhasin", "Shreya Singhal"]
+  },
+  {
+    "id": "en_eviction_08",
+    "lang": "en",
+    "query": "Landlord and tenant dispute over lease agreement termination notice and eviction",
+    "expected_statute_any": ["106", "Transfer of Property"],
+    "expected_case_any": []
+  },
+  {
+    "id": "en_cyber_09",
+    "lang": "en",
+    "query": "Someone stole my identity and drained money using OTP UPI phishing fraud",
+    "expected_statute_any": ["66C", "66D", "Information Technology"],
+    "expected_case_any": []
+  },
+  {
+    "id": "en_accident_10",
+    "lang": "en",
+    "query": "Rash and negligent driving fatal road accident hit and run Section 106 BNS",
+    "expected_statute_any": ["106 BNS", "Motor Vehicles"],
+    "expected_case_any": []
+  },
+  {
+    "id": "te_arrest_11",
+    "lang": "te",
+    "query": "పోలీసులు నోటీసు లేకుండా నన్ను అరెస్టు చేశారు ముందస్తు బెయిల్ గురించి చెప్పండి",
+    "expected_statute_any": ["35(3)", "482 BNSS", "Article 21"],
+    "expected_case_any": ["Arnesh Kumar", "Sushila Aggarwal"]
+  },
+  {
+    "id": "te_licence_12",
+    "lang": "te",
+    "query": "డ్రైవింగ్ లైసెన్స్ లేదని పోలీసులు నన్ను పట్టుకుని 2000 రూపాయలు జరిమానా వేశారు రశీదు ఇవ్వలేదు",
+    "expected_statute_any": ["Motor Vehicles Act", "Prevention of Corruption Act", "181", "200"],
+    "forbidden_case_terms": ["prostitution", "brothel"]
+  },
+  {
+    "id": "te_privacy_13",
+    "lang": "te",
+    "query": "రాజ్యాంగంలోని ఆర్టికల్ 21 ప్రకారం గోప్యత ప్రాథమిక హక్కు ఉల్లంఘన",
+    "expected_statute_any": ["Article 21"],
+    "expected_case_any": ["Puttaswamy"]
+  },
+  {
+    "id": "te_eviction_14",
+    "lang": "te",
+    "query": "అద్దెదారు ఇంటి ఖాళీ నోటీసు లీజు ఒప్పందం వివాదం",
+    "expected_statute_any": ["106", "Transfer of Property"],
+    "expected_case_any": []
+  },
+  {
+    "id": "te_dowry_15",
+    "lang": "te",
+    "query": "వరకట్నం వేధింపులు 498A కేసు నోటీసు లేకుండా అరెస్టు",
+    "expected_statute_any": ["35(3)", "85 BNS", "498"],
+    "expected_case_any": ["Arnesh Kumar"]
+  },
+  {
+    "id": "hi_arrest_16",
+    "lang": "hi",
+    "query": "पुलिस ने बिना नोटिस के गिरफ्तार किया धारा 498A मामला",
+    "expected_statute_any": ["35(3)", "85 BNS", "498"],
+    "expected_case_any": ["Arnesh Kumar"]
+  },
+  {
+    "id": "hi_bribe_17",
+    "lang": "hi",
+    "query": "ड्राइविंग लाइसेंस नहीं होने पर पुलिस ने चालान रसीद के बिना रिश्वत पैसे मांगे",
+    "expected_statute_any": ["Motor Vehicles Act", "Prevention of Corruption Act", "200"],
+    "forbidden_case_terms": ["prostitution", "brothel"]
+  },
+  {
+    "id": "hi_bail_18",
+    "lang": "hi",
+    "query": "अग्रिम जमानत और गिरफ्तारी से सुरक्षा धारा 482 BNSS",
+    "expected_statute_any": ["482 BNSS", "438", "Article 21"],
+    "expected_case_any": ["Sushila Aggarwal", "Satender Kumar Antil"]
+  },
+  {
+    "id": "hi_privacy_19",
+    "lang": "hi",
+    "query": "निजता का अधिकार अनुच्छेद 21 मौलिक अधिकार",
+    "expected_statute_any": ["Article 21"],
+    "expected_case_any": ["Puttaswamy"]
+  },
+  {
+    "id": "hi_cheque_20",
+    "lang": "hi",
+    "query": "चेक बाउंस और धारा 138 केस",
+    "expected_statute_any": ["138", "Negotiable Instruments"],
+    "expected_case_any": []
+  }
+]

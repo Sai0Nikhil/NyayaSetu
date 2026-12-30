@@ -33,6 +33,7 @@ from nyayasetu_shared.schemas import (
     CourtCaseDossier,
     StatuteMatch,
 )
+from services.case_engine.issue_router import ISSUE_CATALOG, LegalIssueSpec, route_legal_issues
 from services.case_engine.parser import build_chronology_steps
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -64,10 +65,11 @@ class CaseStore:
         self.case_ids: list[str] = []
         self.statute_embeddings: np.ndarray | None = None
         self.statute_ids: list[str] = []
+        self.issue_proto_embeddings: np.ndarray | None = None
         self.embedder: TextEmbedding | None = None
         self.total_judgments: int = 0
         self.total_statutes: int = 0
-        self.years_covered: str = "1948–2024"
+        self.years_covered: str = "1948–2026"
 
     def load(self) -> None:
         if not SQLITE_PATH.exists():
@@ -90,6 +92,13 @@ class CaseStore:
             self.statute_embeddings = np.load(STAT_EMB_PATH).astype(np.float32)
             self.statute_ids = json.loads(STAT_IDS_PATH.read_text(encoding="utf-8"))
         self.embedder = TextEmbedding(model_name=EMBED_MODEL)
+        proto_vecs = np.asarray(
+            list(self.embedder.embed([spec.prototype for spec in ISSUE_CATALOG])),
+            dtype=np.float32,
+        )
+        pnorms = np.linalg.norm(proto_vecs, axis=1, keepdims=True)
+        pnorms[pnorms == 0] = 1.0
+        self.issue_proto_embeddings = proto_vecs / pnorms
 
     def close(self) -> None:
         if self.conn is not None:
@@ -123,25 +132,31 @@ def _tokenize_query(text: str) -> list[str]:
     return out[:14]
 
 
-def _embed_query(query: str) -> np.ndarray | None:
-    if store.embedder is None:
+def _embed_texts(texts: list[str]) -> np.ndarray | None:
+    if store.embedder is None or not texts:
         return None
-    q_vec = next(store.embedder.embed([query])).astype(np.float32)
-    norm = np.linalg.norm(q_vec)
-    if norm > 0:
-        q_vec /= norm
-    return q_vec
+    vecs = np.asarray(list(store.embedder.embed(texts)), dtype=np.float32)
+    norms = np.linalg.norm(vecs, axis=1, keepdims=True)
+    norms[norms == 0] = 1.0
+    return vecs / norms
+
+
+def _embed_query(query: str) -> np.ndarray | None:
+    mat = _embed_texts([query])
+    return mat[0] if mat is not None and len(mat) > 0 else None
 
 
 def _match_statutes(
     conn: sqlite3.Connection,
     query: str,
     q_vec: np.ndarray | None = None,
+    matched_issues: list[LegalIssueSpec] | None = None,
     limit: int = 5,
 ) -> list[StatuteMatch]:
     tokens = _tokenize_query(query)
     q_nums = set(re.findall(r"\b\d+[a-z]?\b", query.lower()))
     token_res = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in tokens]
+    issue_kws = [kw for iss in (matched_issues or []) for kw in iss.statute_keywords]
 
     # Prefer semantic similarity when statute_embeddings.npy is loaded
     if q_vec is not None and store.statute_embeddings is not None and len(store.statute_embeddings) > 0:
@@ -160,8 +175,9 @@ def _match_statutes(
             blob = r["search_blob"]
             lex_bonus = 0.03 * sum(1 for _, pat in token_res if pat.search(blob))
             sec_bonus = 0.12 * sum(1 for n in q_nums if re.search(rf"\b{re.escape(n)}\b", sec_low))
-            total = sim + lex_bonus + sec_bonus
-            if sim >= 0.56 or sec_bonus > 0 or lex_bonus >= 0.09:
+            issue_bonus = 0.14 * sum(1 for kw in issue_kws if kw in blob or kw in sec_low)
+            total = sim + lex_bonus + sec_bonus + issue_bonus
+            if sim >= 0.56 or sec_bonus > 0 or lex_bonus >= 0.09 or issue_bonus > 0:
                 scored_sem.append((total, r))
         scored_sem.sort(key=lambda x: x[0], reverse=True)
         if scored_sem:
@@ -176,7 +192,7 @@ def _match_statutes(
                 for _, r in scored_sem[:limit]
             ]
 
-    if not tokens:
+    if not tokens and not issue_kws:
         return []
     rows = conn.execute("SELECT section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
     scored: list[tuple[float, sqlite3.Row]] = []
@@ -186,7 +202,8 @@ def _match_statutes(
         title_low = r["title"].lower()
         hits = sum(1.0 for _, pat in token_res if pat.search(blob))
         title_hits = sum(1.5 for _, pat in token_res if pat.search(title_low))
-        score = hits + title_hits
+        iss_hits = sum(2.5 for kw in issue_kws if kw in blob or kw in sec_low)
+        score = hits + title_hits + iss_hits
         for n in q_nums:
             if re.search(rf"\b{re.escape(n)}\b", sec_low):
                 score += 3.0
@@ -253,70 +270,127 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
 
     tokens = _tokenize_query(query)
     q_vec = _embed_query(query)
+    matched_issues = route_legal_issues(
+        query,
+        q_vec=q_vec,
+        proto_matrix=store.issue_proto_embeddings,
+    )
+
+    # 1. Statutes-first matching with deterministic issue keyword boost
+    statutes = _match_statutes(
+        store.conn,
+        query,
+        q_vec=q_vec,
+        matched_issues=matched_issues,
+        limit=5,
+    )
+
+    expanded_texts = [eq for iss in matched_issues for eq in iss.expanded_queries[:2]][:3]
+    exp_vecs = _embed_texts(expanded_texts) if expanded_texts else None
+    exp_tokens = _tokenize_query(" ".join(expanded_texts)) if expanded_texts else []
+    combined_tokens = list(dict.fromkeys(tokens + exp_tokens))[:16]
+    exclude_terms = [t for iss in matched_issues for t in iss.exclude_terms if t not in query.lower()]
+
     scores: dict[int, float] = {}
     sims: np.ndarray | None = None
 
-    # 1. Semantic-first dense ranking across all indexed Supreme Court judgments
+    # 2. Multi-query dense similarity (raw story + structured issue legal queries)
     if store.embeddings is not None and q_vec is not None and len(store.embeddings) > 0:
         sims = store.embeddings @ q_vec
-        cand_k = min(80, len(sims))
+        if exp_vecs is not None and len(exp_vecs) > 0:
+            exp_sims = (store.embeddings @ exp_vecs.T).max(axis=1)
+            sims = np.maximum(sims, 0.94 * exp_sims)
+
+        cand_k = min(90, len(sims))
         top_dense = np.argpartition(-sims, cand_k - 1)[:cand_k]
         top_dense = top_dense[np.argsort(-sims[top_dense])]
         top_sim = float(sims[top_dense[0]]) if len(top_dense) > 0 else 0.0
-        min_sim = max(0.57, top_sim - 0.032)
+        min_sim = max(0.56, top_sim - 0.045)
         for rank, idx in enumerate(top_dense):
             sim_val = float(sims[idx])
             if sim_val >= min_sim:
-                scores[int(idx)] = (0.78 * sim_val) + (0.10 / (25.0 + rank))
+                scores[int(idx)] = (0.76 * sim_val) + (0.12 / (25.0 + rank))
 
-    # 2. Focused FTS5 lexical boost using substantive domain tokens only
-    if tokens:
-        fts_expr = " OR ".join(f'"{t}"' for t in tokens)
+    # 3. Hybrid FTS5 lexical RRF across original + structured legal tokens
+    fts_hits: set[int] = set()
+    if combined_tokens:
+        fts_expr = " OR ".join(f'"{t}"' for t in combined_tokens)
         try:
             fts_rows = store.conn.execute(
-                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 60",
+                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 75",
                 (fts_expr,),
             ).fetchall()
             for rank, fr in enumerate(fts_rows):
                 rid = int(fr[0])
-                if sims is None or float(sims[rid]) >= 0.59:
-                    scores[rid] = scores.get(rid, 0.0) + (0.22 / (20.0 + rank))
+                if sims is None or float(sims[rid]) >= 0.56:
+                    fts_hits.add(rid)
+                    scores[rid] = scores.get(rid, 0.0) + (0.24 / (20.0 + rank))
         except sqlite3.OperationalError:
             pass
 
-    # 3. Direct statutory code / landmark name boost (e.g. 498A, 35(3), Puttaswamy, Arnesh Kumar)
-    q_codes = set(re.findall(r"\b(?:498a|41a|65b|66a|124a|35|85|103|152|302|438|482|19|21|32|368)\b", query.lower()))
+    # 4. Direct statutory code / landmark name boost (e.g. 498A, 35(3), 138, 181, 200, Puttaswamy)
+    q_codes = set(
+        re.findall(
+            r"\b(?:498a|41a|65b|66a|66c|66d|124a|304a|35|85|103|106|111|138|152|173|177|181|196|198|200|302|308|438|482|528|19|21|32|368)\b",
+            f"{query} {' '.join(expanded_texts)}".lower(),
+        )
+    )
     if q_codes:
-        cur_rows = store.conn.execute("SELECT row_idx, case_title, sections_cited FROM cases WHERE row_idx < 20 OR row_idx IN ({})".format(
-            ",".join(str(k) for k in list(scores.keys())[:40]) if scores else "0"
-        )).fetchall()
+        cur_rows = store.conn.execute(
+            "SELECT row_idx, case_title, sections_cited FROM cases WHERE row_idx < 20 OR row_idx IN ({})".format(
+                ",".join(str(k) for k in list(scores.keys())[:45]) if scores else "0"
+            )
+        ).fetchall()
         for r in cur_rows:
             blob_c = f"{r['case_title']} {r['sections_cited']}".lower()
             hits_c = sum(1 for qc in q_codes if re.search(rf"\b{re.escape(qc)}\b", blob_c))
             if hits_c > 0:
                 rid = int(r["row_idx"])
-                base = float(sims[rid]) * 0.78 if sims is not None else 0.4
-                scores[rid] = max(scores.get(rid, base), base) + (0.09 * hits_c)
+                base = float(sims[rid]) * 0.76 if sims is not None else 0.42
+                scores[rid] = max(scores.get(rid, base), base) + (0.08 * min(hits_c, 3))
 
-    # Small priority boost for curated landmark modern authorities when directly relevant
+    # Curated landmark tie-breaker only when candidate already passed semantic/lexical screen
     for rid in list(scores.keys()):
-        if rid < 10:
-            scores[rid] *= 1.08
+        if rid < 10 and (sims is None or float(sims[rid]) >= 0.57):
+            scores[rid] *= 1.06
 
-    ranked_ids = [rid for rid, _ in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:top_k]]
+    # 5. Candidate holding rerank + off-topic exclusion filter + strict confidence gate
+    shortlist_ids = [rid for rid, _ in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:25]]
     dossiers: list[CourtCaseDossier] = []
-    if ranked_ids:
-        placeholders = ",".join("?" for _ in ranked_ids)
+    if shortlist_ids:
+        placeholders = ",".join("?" for _ in shortlist_ids)
         rows = store.conn.execute(
             f"SELECT * FROM cases WHERE row_idx IN ({placeholders})",
-            ranked_ids,
+            shortlist_ids,
         ).fetchall()
         row_map = {int(r["row_idx"]): r for r in rows}
-        for rid in ranked_ids:
-            if rid in row_map:
-                dossiers.append(_row_to_dossier(row_map[rid], score=scores[rid]))
 
-    statutes = _match_statutes(store.conn, query, q_vec=q_vec, limit=5)
+        rerank_tokens = [t for t in combined_tokens if len(t) >= 3][:12]
+        issue_kws = [kw for iss in matched_issues for kw in iss.statute_keywords]
+        reranked: list[tuple[float, sqlite3.Row]] = []
+        for rid in shortlist_ids:
+            row = row_map.get(rid)
+            if row is None:
+                continue
+            text_low = f"{row['case_title']} {row['sections_cited']} {row['holdings']}".lower()
+            if exclude_terms and any(ex in text_low for ex in exclude_terms):
+                # Drop obvious topic mismatches (e.g., brothel traps on traffic-bribe stories)
+                continue
+
+            sc = scores[rid]
+            tok_hits = sum(1 for tok in rerank_tokens if tok in text_low)
+            kw_hits = sum(1 for kw in issue_kws if kw in text_low)
+            yr = row["judgment_year"] or 0
+            recency = 0.025 if yr >= 2015 else 0.0
+            final_sc = sc + (0.018 * min(tok_hits, 6)) + (0.05 * min(kw_hits, 3)) + recency
+            min_gate = 0.50 if (sims is not None and float(sims[rid]) < 0.55 and rid not in fts_hits) else 0.43
+            if final_sc >= min_gate:
+                reranked.append((final_sc, row))
+
+        reranked.sort(key=lambda x: x[0], reverse=True)
+        for final_sc, row in reranked[:top_k]:
+            dossiers.append(_row_to_dossier(row, score=final_sc))
+
     applicable_sections: list[str] = []
     seen_sec: set[str] = set()
     for st in statutes:
@@ -341,11 +415,19 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
             + (f" [{dossiers[0].file_number}]" if dossiers[0].file_number else "")
             + "."
             if dossiers
-            else "No matching court precedents found in the local archive."
+            else "No close Supreme Court precedents met the relevance threshold in the local archive; refer to the matched statutory provisions above."
         )
         analysis = f"{stat_part}{case_part}"
     else:
         analysis = "No close statutory or Supreme Court matches were found. Try describing the offence, section number, or dispute type."
+
+    notice_parts: list[str] = []
+    if matched_issues:
+        notice_parts.append(f"Detected Legal Issue: {matched_issues[0].label}")
+        for iss in matched_issues:
+            if iss.flag_note:
+                notice_parts.append(iss.flag_note)
+                break
 
     latency_ms = int((time.perf_counter() - t0) * 1000)
     return CaseSearchResponse(
@@ -358,6 +440,7 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         total_sources_searched=store.total_judgments + store.total_statutes,
         downloadable_papers_count=len(dossiers),
         latency_ms=latency_ms,
+        notice=" · ".join(notice_parts) if notice_parts else None,
     )
 
 

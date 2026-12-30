@@ -1,19 +1,26 @@
-# NyayaSetu — Indian Court Case Finder & Dual-Engine Legal AI
+# NyayaSetu — Indian Court Case Finder & Multilingual Legal AI
 
-**NyayaSetu** is a 100% **Indian-centric** legal research & court-dossier platform featuring a clean editorial UI (inspired by **NyaayAI** & **Adalat AI**), public **Sign Up / Log In** JWT authentication, a **backend voice-to-dossier pipeline**, and a **two-engine start page** comparing **NyayaSetu Local AI** against **Gemini**.
+**NyayaSetu** is a 100% **Indian-centric** legal research & court-dossier platform featuring a clean editorial UI (inspired by **NyaayAI** & **Adalat AI**), public **Sign Up / Log In** JWT authentication, a **trilingual voice-to-dossier pipeline (Telugu · Hindi · Indian English)**, an **interactive chronological Supreme Court case tree**, **open-source Telugu/Hindi/English Read Aloud**, and a **dual-engine start page** comparing **NyayaSetu Local AI** against **Gemini**.
 
 > [!NOTE]
-> Designed strictly for **Indian Law**: **7,140 Supreme Court of India judgments** (`1948–2020s` archive + modern landmark rulings) paired with **Constitution of India**, **BNS / BNSS / BSA 2023**, and legacy **IPC / CrPC / IEA 1872** provisions.
+> Grounded strictly in **Indian Law**: **16,472 Supreme Court of India judgments** (`1948–2026`, combining `7,130` historical SC rulings + `10` curated landmark cases + **`9,332` official 2015–2026 eSCR Supreme Court PDFs synced from `s3://indian-supreme-court-judgments`**) paired with **53 Indian Bare Act provisions** (**Constitution of India**, **BNS / BNSS / BSA 2023**, **IPC / CrPC / IEA 1872**, **Motor Vehicles Act**, **Prevention of Corruption Act**, **NI Act**, **IT Act**, and **Transfer of Property Act**).
 
 ---
 
 ## Quick Start (Docker Compose Microservices)
 
-1. **Build the local 7,140-judgment SQLite FTS5 + vector index (uses cached `ninadn/indian-legal` & `data/corpus/`):**
-   ```bash
-   .venv/bin/python services/case_engine/build_case_index.py
-   ```
-2. **Configure optional cloud key in `.env` (needed only if testing `Gemini` engine server-side; users can also paste a key in the Gemini tab):**
+1. **Index & Sync Supreme Court Judgments (`1948–2026`):**
+   - Base corpus (`data/cases/sc_cases.sqlite` + `sc_embeddings.npy`):
+     ```bash
+     .venv/bin/python services/case_engine/build_case_index.py
+     ```
+   - Backfill or sync the latest 12 years (`2015–2026`) from public Supreme Court S3 Open Data (uses `--incremental` tracking via `s3_sync_state` so daily re-runs fetch only new `part-*.tar` deltas):
+     ```bash
+     .venv/bin/python services/case_engine/sync_s3_sc.py --start-year 2015 --end-year 2026
+     # Daily incremental delta sync + container reload:
+     ./scripts/sync_sc_daily.sh
+     ```
+2. **Configure optional cloud key in `.env` (only needed if using the `Gemini` comparison mode server-side; users can also paste a key in the UI):**
    ```bash
    cp .env.example .env
    # GEMINI_API_KEY=your_key_here
@@ -22,51 +29,39 @@
    ```bash
    docker compose up -d --build
    ```
-4. **Open NyayaSetu:**
-   - Web App (Landing Page -> Sign Up / Log In -> Dual-Engine Case Finder): **`http://localhost/`**
-   - Health Check: **`http://localhost/api/health/all`**
-   - Corpus Stats: **`http://localhost/api/corpus/stats`**
+4. **Optional — Enable GPU Trilingual SraVaani ASR & Open-Source Telugu MMS-TTS (`localhost:8010`):**
+   - When running, `voice-worker` routes voice input to fine-tuned **SraVaani-Legal-IN-v3** (`~90 ms` warm CUDA inference for **Telugu, Hindi, Indian English**) and synthesizes Telugu Read Aloud locally via open-source **`facebook/mms-tts-tel`** (`~94 ms` CUDA):
+     ```bash
+     ./scripts/start_sravani_host.sh
+     ```
+   - *(Text search, chronology trees, PDF/TXT downloads, and Gemini do not require the GPU host server; when it is stopped, voice input falls back cleanly to CPU `faster_whisper`.)*
+5. **Open NyayaSetu:**
+   - Web App: **`http://localhost/`**
+   - Service Health Matrix: **`http://localhost/api/health/all`**
+   - Live Corpus Stats: **`http://localhost/api/corpus/stats`**
 
 ---
 
-## Core User Flow
+## Core Capabilities
 
-1. **Landing Page:** Presents corpus coverage (`7,140+` Supreme Court judgments, downloadable PDF/TXT case papers, BNS/BNSS/BSA & IPC/CrPC coverage) and a clear side-by-side comparison of **NyayaSetu Local AI** vs. **Gemini**.
-2. **Public Sign Up & Log In (`services/auth_service`):**
-   - `POST /api/auth/signup`: Registers new users with Argon2 password hashing in MongoDB and issues HS256 JWT access & refresh tokens immediately.
-   - `POST /api/auth/login`, `POST /api/auth/refresh`, `GET /api/auth/me`.
-3. **Dual-Engine Case Finder (`services/case_engine` + `services/audio_viva_worker`):**
-   - **Two switchable engine modes at the top:**
-     - **`NyayaSetu Local AI`:** Searches **7,140 indexed Supreme Court judgments** + **41 Bare Act provisions** using hybrid Dense (`BAAI/bge-small-en-v1.5`) + SQLite FTS5 Reciprocal Rank Fusion and extracts structured **Court Case Dossiers**:
-       - File / Case Number, Court, Judgment Year & Litigation Span / Timeline
-       - Hon'ble Judge(s)
-       - Petitioner & Petitioner Counsel, Respondent & Respondent Counsel
-       - Lower-Court Forwardings / Appeal Chain
-       - Holdings / *Ratio Decidendi* & Applicable Indian Sections
-       - **1-Click Download PDF** & **Download TXT** (`GET /api/cases/{case_id}/download?format=pdf|txt`)
-     - **`Gemini`:** Queries Google Gemini on the exact same Indian legal problem for comparison (highlights zero attached downloadable court files compared to NyayaSetu's verified archive).
-   - **Backend Voice Recorder Pipeline (`POST /api/search/voice`):**
-     - Browser records raw audio (`MediaRecorder`) or accepts audio file upload with **zero frontend speech recognition**.
-     - Backend `voice-worker` normalizes audio via `ffmpeg` (`highpass=f=80,loudnorm`, 16 kHz mono PCM), transcribes via **IISc SraVaani-Legal-IN-v3** (`SRAVANI_SERVICE_URL` when enabled) or offline **Faster-Whisper Small INT8 CT2**, restores Indian legal citations ([`legal_asr_norm.py`](shared/nyayasetu_shared/legal_asr_norm.py)), removes conversational filler words (`_clean_spoken_legal_query`), and routes the cleaned legal question directly into **NyayaSetu Local AI** or **Gemini**.
-
----
-
-## Research & Training Assets Included in Repo
-
-- **Phase-2 Trilingual Legal ASR (`services/sravani_asr`):** Fine-tuned **IISc SraVaani-1.0** (`SraVaani-Legal-IN-v3.nemo`) across `14.78h` (`10,137` clips) of Indian Supreme Court hearings, Hindi (`hi_in`), Telugu (`te_in`), and BNS/BNSS/BSA (`SC gold` WER `40.07% -> 30.31%` beam=4). Serve on GPU via:
-  ```bash
-  SRAVANI_BEAM_SIZE=4 /home/sai-nikhil/Dysthric_1/.venv_nemo/bin/python services/sravani_asr/serve_sravani.py
-  ```
-- **Custom Indian Legal Transformers (`services/module2_transformers`) & QLoRA Critic (`services/module4_finetuned`):** Trained weights/reports preserved under `models/module2/` and `models/module4/`.
-- **Curated RAG Evaluation (`services/module3_rag`, `data/eval/`):** Multi-format Bare Acts, SC landmark judgments, commentary HTML, and BNS/BNSS/BSA Q&A datasets.
+1. **Public Auth (`services/auth_service`):** Open Sign Up (`POST /api/auth/signup`), Log In (`POST /api/auth/login`), refresh token rotation, and Argon2id + HS256 JWT protection across search and voice APIs.
+2. **Issue-Routed Hybrid Case Engine (`services/case_engine`):**
+   - **Legal Issue Classifier & Query Structurer ([`issue_router.py`](services/case_engine/issue_router.py)):** Maps conversational stories across English, Telugu, and Hindi into 12 structured Indian legal issues (including bribery/extortion vs. traffic challan separation and PC Act Section 8 7-day reporting alerts), with optional local `Ollama` (`qwen2.5:7b`) support via `ENABLE_OLLAMA_STRUCTURER=true`.
+   - **Statutes-First + Hybrid Dense/FTS5 RRF + Reranking ([`main.py`](services/case_engine/main.py)):** Surfaces matching Bare Act provisions first, searches `16,472` SC rulings using multi-query `BAAI/bge-small-en-v1.5` cosine similarity + SQLite FTS5 RRF, drops off-topic exclusions, and reranks candidates by holding & section alignment.
+   - **Interactive Chronological Case Tree ([`CaseChronologyTree.tsx`](frontend/src/components/CaseChronologyTree.tsx)):** Draggable pointer/touch 4-stage litigation flowchart (`Case Started → Managed (N yrs) → Supreme Court → Final Judgment`) with live SVG cubic Bézier connectors, `Free Move` / `Spring Bounce`, `Reset Tree`, and tap-to-inspect details.
+   - **Verified PDF & TXT Downloads:** `GET /api/cases/{case_id}/download?format=pdf|txt`.
+3. **Multilingual Voice Search & Telugu/Hindi/English Read Aloud:**
+   - **Backend Voice Search (`POST /api/search/voice`):** `Auto (Te/Hi/En)`, `తెలుగు (Telugu)`, `हिन्दी (Hindi)`, or `English (India)` via **SraVaani-Legal-IN-v3** (`iisc_sravani`) or `faster_whisper`, normalized via [`indic_bridge.py`](shared/nyayasetu_shared/indic_bridge.py) and bridged cleanly to English SC search.
+   - **Read Aloud (`POST /api/voice/tts`):** Switch between `English`, `తెలుగు (Telugu)`, and `हिन्दी (Hindi)` to hear summaries, statutes, or case dossiers read aloud via open-source **`facebook/mms-tts-tel`** (Telugu) or neural `edge-tts` (`te-IN` / `hi-IN` / `en-IN`).
 
 ---
 
 ## Documentation & Testing
 
 - Architecture Specification: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+- RAG Pipeline Guide & Word Doc: [`docs/RAG_PIPELINE_GUIDE.md`](docs/RAG_PIPELINE_GUIDE.md), [`docs/NyayaSetu_RAG_Pipeline_Explainer.docx`](docs/NyayaSetu_RAG_Pipeline_Explainer.docx)
 - Report & Presentation: [`docs/NyayaSetu_Project_Report.docx`](docs/NyayaSetu_Project_Report.docx), [`docs/NyayaSetu_Presentation.pptx`](docs/NyayaSetu_Presentation.pptx)
-- Run automated backend tests:
+- Run automated tests (auth, search, chronology, voice, and 20-case trilingual retrieval benchmark):
   ```bash
   .venv/bin/pytest -v
   ```
