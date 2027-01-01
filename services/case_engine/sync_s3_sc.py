@@ -338,7 +338,12 @@ def sync_years(
                                 stored_text,
                             )
                             conn.execute(
-                                "INSERT INTO cases VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                                """INSERT INTO cases (
+                                    row_idx, case_id, case_title, file_number, court, judgment_year,
+                                    years_elapsed, timeline, judge, petitioner, respondent,
+                                    petitioner_counsel, respondent_counsel, forwardings,
+                                    sections_cited, holdings, source_label, full_text
+                                ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                                 record,
                             )
                             existing_case_ids.add(cid)

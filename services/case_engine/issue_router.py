@@ -178,6 +178,63 @@ ISSUE_CATALOG: tuple[LegalIssueSpec, ...] = (
         ),
         exclude_terms=(),
     ),
+    LegalIssueSpec(
+        issue_id="consumer_deficiency_dispute",
+        label="Consumer Deficiency in Service & Unfair Trade Practice (CPA 2019)",
+        prototype="defective product refund builder delay flat handover medical negligence insurance claim rejected consumer forum commission",
+        triggers=("consumer", "defective", "deficiency in service", "unfair trade", "builder delay", "rera", "warranty", "refund refused", "medical negligence", "insurance claim"),
+        statute_keywords=("consumer protection", "deficiency", "product liability"),
+        expanded_queries=(
+            "Consumer Protection Act 2019 deficiency in service unfair trade practice compensation",
+            "builder flat delay possession refund consumer commission Supreme Court",
+        ),
+        exclude_terms=(),
+    ),
+    LegalIssueSpec(
+        issue_id="contract_breach_damages",
+        label="Breach of Contract & Damages / Specific Performance (Contract Act 1872)",
+        prototype="breach of contract agreement cancelled earnest money forfeiture liquidated damages specific performance indemnity",
+        triggers=("breach of contract", "contract", "agreement", "earnest money", "liquidated damages", "specific performance", "indemnity", "penalty clause"),
+        statute_keywords=("indian contract act", "section 73", "section 74"),
+        expanded_queries=(
+            "Indian Contract Act Section 73 Section 74 breach of contract compensation liquidated damages",
+        ),
+        exclude_terms=(),
+    ),
+    LegalIssueSpec(
+        issue_id="arbitration_dispute",
+        label="Arbitration Clause, Appointment & Award Challenge (Arbitration Act 1996)",
+        prototype="arbitration clause dispute appoint arbitrator section 11 challenge arbitral award section 34 stay execution",
+        triggers=("arbitration", "arbitrator", "arbitral award", "section 11", "section 34", "section 9 arbitration"),
+        statute_keywords=("arbitration", "section 11", "section 34"),
+        expanded_queries=(
+            "Arbitration and Conciliation Act 1996 Section 11 appointment arbitrator Section 34 setting aside award",
+        ),
+        exclude_terms=(),
+    ),
+    LegalIssueSpec(
+        issue_id="matrimonial_divorce_maintenance",
+        label="Divorce, Alimony & Maintenance (Hindu Marriage Act / 144 BNSS)",
+        prototype="divorce petition cruelty desertion wife maintenance alimony custody restitution conjugal rights hindu marriage act",
+        triggers=("divorce", "alimony", "maintenance", "desertion", "judicial separation", "child custody", "125 crpc", "144 bnss"),
+        statute_keywords=("hindu marriage act", "144 bnss", "125 crpc", "section 13", "section 24"),
+        expanded_queries=(
+            "Hindu Marriage Act 1955 Section 13 divorce cruelty Section 24 maintenance alimony",
+            "maintenance wife Section 125 CrPC Section 144 BNSS Supreme Court",
+        ),
+        exclude_terms=(),
+    ),
+    LegalIssueSpec(
+        issue_id="police_fir_refusal",
+        label="Refusal to Register FIR in Cognizable Offence (173 BNSS / Lalita Kumari)",
+        prototype="police station refused to register FIR cognizable offence zero fir magistrate direction lalita kumari 154 crpc 173 bnss",
+        triggers=("refused to register fir", "not registering fir", "zero fir", "154 crpc", "173 bnss", "156(3)", "175(3)", "lalita kumari"),
+        statute_keywords=("173 bnss", "154 crpc", "175 bnss"),
+        expanded_queries=(
+            "Lalita Kumari mandatory registration of FIR cognizable offence Section 154 CrPC Section 173 BNSS",
+        ),
+        exclude_terms=(),
+    ),
 )
 
 _ISSUE_BY_ID: dict[str, LegalIssueSpec] = {spec.issue_id: spec for spec in ISSUE_CATALOG}

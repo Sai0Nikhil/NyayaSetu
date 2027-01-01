@@ -28,9 +28,10 @@ function getInitialPositions(count: number): Point[] {
   return Array.from({ length: count }, (_, idx) => {
     const preset = DEFAULT_POSITIONS[idx];
     if (preset) return { ...preset };
+    // Position linked parallel/branching court proceedings on lower row
     return {
-      x: 14 + idx * 212,
-      y: idx % 2 === 0 ? 24 : 126,
+      x: 438 + (idx - 4) * 212,
+      y: 232,
     };
   });
 }
@@ -40,6 +41,7 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
   const markerId = `chrono-arrow-${markerUid}`;
   const canvasRef = useRef<HTMLDivElement | null>(null);
   const rafRef = useRef<number | null>(null);
+  const canvasH = steps.length > 4 ? 338 : CANVAS_H;
 
   const [positions, setPositions] = useState<Point[]>(() => getInitialPositions(steps.length));
   const positionsRef = useRef<Point[]>(positions);
@@ -152,7 +154,7 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
 
     const canvasW = Math.max(BASE_CANVAS_W, canvasRef.current?.clientWidth || BASE_CANVAS_W);
     const nextX = Math.min(Math.max(8, drag.origX + dx), canvasW - NODE_W - 8);
-    const nextY = Math.min(Math.max(8, drag.origY + dy), CANVAS_H - NODE_H - 8);
+    const nextY = Math.min(Math.max(8, drag.origY + dy), canvasH - NODE_H - 8);
 
     const next = positionsRef.current.map((pt, i) => (i === idx ? { x: nextX, y: nextY } : pt));
     commitPositions(next);
@@ -181,10 +183,18 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
   };
 
   const edges = useMemo(() => {
+    const idToIdx = new Map<string, number>();
+    steps.forEach((s, idx) => idToIdx.set(s.step_id, idx));
+
     const list: Array<{ key: string; d: string; sx: number; sy: number; tx: number; ty: number; active: boolean }> = [];
-    for (let i = 0; i < steps.length - 1; i += 1) {
-      const a = positions[i];
-      const b = positions[i + 1];
+    for (let j = 1; j < steps.length; j += 1) {
+      const targetStep = steps[j];
+      const pIdx =
+        targetStep.parent_id && idToIdx.has(targetStep.parent_id)
+          ? (idToIdx.get(targetStep.parent_id) as number)
+          : j - 1;
+      const a = positions[pIdx];
+      const b = positions[j];
       if (!a || !b) continue;
       const sx = a.x + NODE_W;
       const sy = a.y + NODE_H / 2;
@@ -195,12 +205,12 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
       const cx2 = tx - curve;
       const d = `M ${sx} ${sy} C ${cx1} ${sy}, ${cx2} ${ty}, ${tx} ${ty}`;
       const active =
-        draggingIdx === i ||
-        draggingIdx === i + 1 ||
-        selectedIdx === i ||
-        selectedIdx === i + 1;
+        draggingIdx === pIdx ||
+        draggingIdx === j ||
+        selectedIdx === pIdx ||
+        selectedIdx === j;
       list.push({
-        key: `${steps[i].step_id}-${steps[i + 1].step_id}`,
+        key: `${steps[pIdx].step_id}-${targetStep.step_id}`,
         d,
         sx,
         sy,
@@ -216,15 +226,19 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
 
   const isSupremeCourt = court.toLowerCase().includes('supreme court');
   const selectedStep = selectedIdx !== null ? steps[selectedIdx] : null;
-  const minWidth = Math.max(BASE_CANVAS_W, steps.length * 214);
+  const minWidth = Math.max(BASE_CANVAS_W, steps.length > 4 ? 868 : steps.length * 214);
 
   return (
-    <section className="chrono-tree-wrap" aria-label="Interactive Supreme Court Chronological Case Tree">
+    <section className="chrono-tree-wrap" aria-label="Interactive Chronological Case Tree">
       <div className="chrono-header">
         <div className="chrono-title-group">
           <span className="chrono-badge">
             <GitBranch size={13} />
-            {isSupremeCourt ? 'Supreme Court Chronology' : `${court} Chronology`}
+            {steps.length > 4
+              ? 'Cross-Court Matter Lineage'
+              : isSupremeCourt
+              ? 'Supreme Court Chronology'
+              : `${court} Chronology`}
           </span>
           <span className="chrono-hint">Drag nodes to move · Tap a node for details</span>
         </div>
@@ -255,9 +269,9 @@ export const CaseChronologyTree: React.FC<Props> = ({ steps, court }) => {
         <div
           ref={canvasRef}
           className="chrono-canvas"
-          style={{ minWidth: `${minWidth}px`, height: `${CANVAS_H}px` }}
+          style={{ minWidth: `${minWidth}px`, height: `${canvasH}px` }}
         >
-          <svg className="chrono-svg" viewBox={`0 0 ${minWidth} ${CANVAS_H}`} preserveAspectRatio="none">
+          <svg className="chrono-svg" viewBox={`0 0 ${minWidth} ${canvasH}`} preserveAspectRatio="none">
             <defs>
               <marker
                 id={markerId}

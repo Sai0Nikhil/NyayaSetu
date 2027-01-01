@@ -8,7 +8,7 @@ interface Props {
 }
 
 export const LandingPage: React.FC<Props> = ({ stats, onGetStarted }) => {
-  const judgmentsCount = stats ? stats.total_judgments.toLocaleString() : '7,140';
+  const judgmentsCount = stats ? stats.total_judgments.toLocaleString() : '17,000+';
   const sectionsCount = stats ? stats.total_statute_sections.toLocaleString() : '55+';
   const years = stats?.years_covered || '1948–2020';
 

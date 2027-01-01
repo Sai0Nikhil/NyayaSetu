@@ -59,6 +59,8 @@ class CaseSearchRequest(BaseModel):
     query: str = Field(..., min_length=2, max_length=4000)
     top_k: int = Field(default=6, ge=1, le=15)
     language: str = Field(default="auto", max_length=16)
+    court_filter: Literal["all", "supreme_court", "high_court"] = "all"
+    state_filter: str = Field(default="all", max_length=64)
 
 
 class StatuteMatch(BaseModel):
@@ -75,15 +77,20 @@ class ChronologyStep(BaseModel):
     stage: str
     short_label: str
     detail: str
+    parent_id: Optional[str] = None
+    court_tag: Optional[str] = None
 
 
 class CourtCaseDossier(BaseModel):
-    """Structured court record extracted from real Indian Supreme Court judgments or bare-act authorities."""
+    """Structured court record extracted from Supreme Court or High Court judgments and bare acts."""
 
     case_id: str
     case_title: str
     file_number: Optional[str] = None
     court: str = "Supreme Court of India"
+    court_level: str = "supreme_court"
+    state: str = "All India"
+    binding_scope: str = "Binding Pan-India (Article 141)"
     judgment_year: Optional[int] = None
     years_elapsed: Optional[int] = None
     timeline: Optional[str] = None
@@ -93,6 +100,8 @@ class CourtCaseDossier(BaseModel):
     petitioner_counsel: Optional[str] = None
     respondent_counsel: Optional[str] = None
     forwardings: Optional[str] = None
+    state_submission: Optional[str] = None
+    matter_id: Optional[str] = None
     sections_cited: list[str] = Field(default_factory=list)
     holdings: str
     chronology: list[ChronologyStep] = Field(default_factory=list)
@@ -125,3 +134,5 @@ class CorpusStatsResponse(BaseModel):
     total_downloadable_files: int
     years_covered: str
     gemini_configured: bool
+    supreme_court_count: int = 0
+    high_court_count: int = 0

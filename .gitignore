@@ -35,12 +35,10 @@ checkpoints/
 chroma_data/
 mongo_data/
 uploads/
-data/module2/*.jsonl
-data/sravani_*/wav/
-data/sravani_*/_tmp_mp3/
-data/sravani_*/train_manifest.json
-data/sravani_*/val_manifest.json
-data/sravani_*/test_*.json
+data/module2/
+data/module4/
+data/eval/
+data/sravani_*/
 data/cases/
 *.sqlite*
 *.npy

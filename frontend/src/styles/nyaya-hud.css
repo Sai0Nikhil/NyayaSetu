@@ -1496,3 +1496,26 @@ code {
   color: #f8f5eb;
 }
 
+.jurisdiction-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 1px solid #dde1d4;
+  background: #faf8f0;
+}
+
+.dossier-state-stand {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e7c89b;
+  border-left: 4px solid #c05621;
+  background: #fff9f0;
+  color: #3d2410;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+

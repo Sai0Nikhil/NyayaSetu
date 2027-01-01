@@ -29,6 +29,8 @@ export interface ChronologyStep {
   stage: string;
   short_label: string;
   detail: string;
+  parent_id?: string | null;
+  court_tag?: string | null;
 }
 
 export interface CourtCaseDossier {
@@ -36,6 +38,9 @@ export interface CourtCaseDossier {
   case_title: string;
   file_number: string | null;
   court: string;
+  court_level?: string;
+  state?: string;
+  binding_scope?: string;
   judgment_year: number | null;
   years_elapsed: number | null;
   timeline: string | null;
@@ -45,6 +50,8 @@ export interface CourtCaseDossier {
   petitioner_counsel: string | null;
   respondent_counsel: string | null;
   forwardings: string | null;
+  state_submission?: string | null;
+  matter_id?: string | null;
   sections_cited: string[];
   holdings: string;
   chronology?: ChronologyStep[];
@@ -77,6 +84,8 @@ export interface CorpusStatsResponse {
   total_downloadable_files: number;
   years_covered: string;
   gemini_configured: boolean;
+  supreme_court_count?: number;
+  high_court_count?: number;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
@@ -192,10 +201,16 @@ class ApiClient {
     return this.request<CorpusStatsResponse>('/corpus/stats');
   }
 
-  searchNyayaSetu(query: string, top_k = 6, language = 'auto'): Promise<CaseSearchResponse> {
+  searchNyayaSetu(
+    query: string,
+    top_k = 6,
+    language = 'auto',
+    court_filter: 'all' | 'supreme_court' | 'high_court' = 'all',
+    state_filter = 'all',
+  ): Promise<CaseSearchResponse> {
     return this.request<CaseSearchResponse>('/search/nyayasetu', {
       method: 'POST',
-      body: JSON.stringify({ query, top_k, language }),
+      body: JSON.stringify({ query, top_k, language, court_filter, state_filter }),
     });
   }
 
@@ -218,12 +233,16 @@ class ApiClient {
     geminiApiKey?: string,
     top_k = 6,
     language = 'auto',
+    court_filter: 'all' | 'supreme_court' | 'high_court' = 'all',
+    state_filter = 'all',
   ): Promise<CaseSearchResponse> {
     const form = new FormData();
     form.append('audio', audioBlob, filename);
     form.append('engine', engine);
     form.append('top_k', String(top_k));
     form.append('language', language);
+    form.append('court_filter', court_filter);
+    form.append('state_filter', state_filter);
     const headers: Record<string, string> = {};
     if (geminiApiKey?.trim()) {
       headers['X-Gemini-Api-Key'] = geminiApiKey.trim();

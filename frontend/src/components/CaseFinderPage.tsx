@@ -34,6 +34,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [query, setQuery] = useState(EXAMPLE_PROBLEMS[0]);
   const [voiceLang, setVoiceLang] = useState<'auto' | 'te' | 'hi' | 'en'>('auto');
   const [ttsLang, setTtsLang] = useState<'en' | 'te' | 'hi'>('en');
+  const [courtFilter, setCourtFilter] = useState<'all' | 'supreme_court' | 'high_court'>('all');
+  const [stateFilter, setStateFilter] = useState<string>('all');
   const [geminiKey, setGeminiKey] = useState('');
   const [loading, setLoading] = useState(false);
   const [recording, setRecording] = useState(false);
@@ -143,7 +145,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
     try {
       const res =
         engine === 'nyayasetu'
-          ? await api.searchNyayaSetu(query, 6, voiceLang)
+          ? await api.searchNyayaSetu(query, 6, voiceLang, courtFilter, stateFilter)
           : await api.searchGemini(query, geminiKey, 5, voiceLang);
       setResult(res);
     } catch (err) {
@@ -156,9 +158,9 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const sendAudioToBackend = async (blob: Blob, filename: string) => {
     setLoading(true);
     setError(null);
-    setVoiceStatus('Transcribing via SraVaani Trilingual AI (Te / Hi / En) & searching SC archive...');
+    setVoiceStatus('Transcribing via SraVaani Trilingual AI (Te / Hi / En) & searching Indian court archive...');
     try {
-      const res = await api.searchVoice(blob, filename, engine, geminiKey, 6, voiceLang);
+      const res = await api.searchVoice(blob, filename, engine, geminiKey, 6, voiceLang, courtFilter, stateFilter);
       if (res.transcript) {
         setQuery(res.transcript);
       }
@@ -283,6 +285,48 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             ))}
           </div>
 
+          {engine === 'nyayasetu' && (
+            <div className="jurisdiction-bar" role="group" aria-label="Court and State Jurisdiction Filter">
+              <span className="tts-lang-label">Jurisdiction:</span>
+              {(
+                [
+                  { id: 'all', label: 'All Courts (SC + HC)' },
+                  { id: 'supreme_court', label: 'Supreme Court (Art. 141)' },
+                  { id: 'high_court', label: 'High Courts' },
+                ] as const
+              ).map((opt) => (
+                <button
+                  key={opt.id}
+                  type="button"
+                  className={`tts-lang-pill ${courtFilter === opt.id ? 'active' : ''}`}
+                  onClick={() => {
+                    setCourtFilter(opt.id);
+                    if (opt.id === 'supreme_court') setStateFilter('all');
+                  }}
+                >
+                  {opt.label}
+                </button>
+              ))}
+              {courtFilter !== 'supreme_court' && (
+                <select
+                  className="hud-lang-select"
+                  aria-label="State High Court Filter"
+                  value={stateFilter}
+                  onChange={(e) => {
+                    setStateFilter(e.target.value);
+                    if (e.target.value !== 'all') setCourtFilter('high_court');
+                  }}
+                  style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                >
+                  <option value="all">State: All India</option>
+                  <option value="Telangana">Telangana HC</option>
+                  <option value="Andhra Pradesh">Andhra Pradesh HC</option>
+                  <option value="Tamil Nadu">Madras HC (Madurai)</option>
+                </select>
+              )}
+            </div>
+          )}
+
           {engine === 'gemini' && !stats?.gemini_configured && (
             <div>
               <label className="field-label" htmlFor="gemini-key-input">
@@ -311,7 +355,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   ? voiceStatus
                     ? 'Processing Voice...'
                     : engine === 'nyayasetu'
-                    ? 'Searching 7,140+ Indian Court Files...'
+                    ? `Searching ${stats ? stats.total_judgments.toLocaleString() : '17,000+'} Indian Court Files...`
                     : 'Querying Gemini Cloud...'
                   : engine === 'nyayasetu'
                   ? 'Find Cases with NyayaSetu AI'
@@ -404,7 +448,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 ? 'Listening... click Stop & Search to transcribe with SraVaani Multilingual AI.'
                 : voiceStatus ||
                   (engine === 'nyayasetu'
-                    ? 'Speak or type in తెలుగు, हिन्दी, or English — SraVaani GPU + 7,140 SC Files'
+                    ? `Speak or type in తెలుగు, हिन्दी, or English — SraVaani GPU + ${stats ? stats.total_judgments.toLocaleString() : '17,000+'} SC & HC Files`
                     : 'Gemini parametric comparison')}
             </span>
           </div>
@@ -585,6 +629,11 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
                       {c.file_number && <span className="mono-tag tag-cyan">{c.file_number}</span>}
                       <span className="mono-tag tag-marigold">{c.court}</span>
+                      {c.binding_scope && (
+                        <span className={`mono-tag ${c.court_level === 'high_court' ? 'tag-cyan' : 'tag-neem'}`}>
+                          {c.binding_scope}
+                        </span>
+                      )}
                       {c.judgment_year && (
                         <span className="mono-tag tag-neem">
                           <Calendar size={12} /> Year: {c.judgment_year}
@@ -681,6 +730,13 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
 
                 {c.chronology && c.chronology.length > 0 && (
                   <CaseChronologyTree steps={c.chronology} court={c.court} />
+                )}
+
+                {c.state_submission && (
+                  <div className="dossier-state-stand">
+                    <strong>State Government / Respondent Counter Stand (Submission Only — Not Court Ratio):</strong>
+                    <p style={{ margin: '4px 0 0' }}>{c.state_submission}</p>
+                  </div>
                 )}
 
                 <div className="paper-card" style={{ marginTop: 12 }}>

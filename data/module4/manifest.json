@@ -1,7 +1,0 @@
-{
-  "train_count": 258,
-  "val_count": 54,
-  "test_heldout_count": 48,
-  "scenarios_count": 22,
-  "note": "Test held-out includes 4 completely unseen Indian legal scenarios (Basic Structure, BNS 152/304/318, Art. 20(3) Selvi, BSA 26 Khushal Rao) plus unseen phrasing variations (>=20 required by PDF)."
-}

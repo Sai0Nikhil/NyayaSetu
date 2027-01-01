@@ -186,6 +186,26 @@ def extract_sc_dossier_fields(raw_text: str, summary_text: str = "", default_tit
     }
 
 
+_STATE_STAND_RE = re.compile(
+    r"((?:learned\s+(?:Government\s+Pleader|Additional\s+Advocate\s+General|Advocate\s+General|Standing\s+Counsel|Public\s+Prosecutor|Solicitor\s+General|counsel\s+for\s+the\s+(?:State|respondent|Union))|"
+    r"counter[- ]?affidavit\s+filed\s+by\s+(?:the\s+)?(?:State|respondent|Department|Police)|"
+    r"on\s+behalf\s+of\s+the\s+(?:State|Government|Department|respondent)[^.]{0,40})\s*(?:contended|submitted|urged|argued|stated|opposed|averred)\s+(?:that\s+)?[^.]{20,360}\.)",
+    re.I,
+)
+
+
+def extract_state_submission(raw_text: str) -> Optional[str]:
+    """Extract State Government / Govt Pleader / counter-affidavit stand separately from Court Holding."""
+    body = _clean_ocr((raw_text or "")[:12000])
+    m = _STATE_STAND_RE.search(body)
+    if not m:
+        return None
+    snippet = m.group(1).strip(" .,;:")
+    if len(snippet) > 420:
+        snippet = snippet[:417].rsplit(" ", 1)[0] + "..."
+    return snippet
+
+
 def _short_words(text: str, max_words: int = 6) -> str:
     words = [w for w in re.split(r"\s+", text.strip()) if w]
     return " ".join(words[:max_words])
@@ -201,8 +221,12 @@ def build_chronology_steps(
     judge: Optional[str],
     forwardings: Optional[str],
     holdings: str,
-) -> list[dict[str, str]]:
-    """Build 4 concise chronological Supreme Court tree nodes (~5-6 words per node)."""
+    court_level: str = "supreme_court",
+    court: str = "Supreme Court of India",
+    state: str = "All India",
+    linked_proceedings: Optional[list[dict[str, Any]]] = None,
+) -> list[dict[str, Any]]:
+    """Build concise chronological court tree nodes (~5-6 words per node) for SC, HC, or cross-court matters."""
     all_years = sorted(
         {
             int(y)
@@ -213,12 +237,13 @@ def build_chronology_steps(
     start_yr = str(all_years[0]) if all_years else (str(judgment_year) if judgment_year else "Origin")
     end_yr = str(judgment_year or (all_years[-1] if all_years else "Decided"))
 
-    # Node 1: How the case started (5-6 words)
     h_low = (holdings or "").lower()
     f_low = (forwardings or "").lower()
-    if "writ petition" in (file_number or "").lower() or "writ petition" in f_low:
+    fn_low = (file_number or "").lower()
+
+    if "writ petition" in fn_low or "wp/" in fn_low or "w.p" in fn_low or "writ petition" in f_low:
         start_label = "Writ Petition Filed in Court"
-    elif "arrest" in h_low or "fir" in h_low or "criminal appeal" in (file_number or "").lower():
+    elif "arrest" in h_low or "fir" in h_low or "crl" in fn_low or "criminal" in fn_low:
         start_label = "Criminal Case & FIR Initiated"
     elif "tenant" in h_low or "eviction" in h_low or "lease" in h_low:
         start_label = "Landlord Tenant Eviction Suit Filed"
@@ -229,73 +254,163 @@ def build_chronology_steps(
     else:
         start_label = "Original Legal Dispute Filed"
 
-    # Node 2: Managing years / lower-court appeal progression (5-6 words)
-    hc_match = re.search(r"([A-Z][a-z]+(?:\s+&\s+[A-Z][a-z]+)?)\s+High\s+Court", forwardings or "")
     mid_yr = str(all_years[1]) if len(all_years) >= 3 else (start_yr if not all_years else str(all_years[0]))
     span_txt = f"({years_elapsed} yrs)" if years_elapsed and years_elapsed > 0 else ""
-    if hc_match:
-        hc_name = hc_match.group(1)
-        mid_label = _short_words(f"{hc_name} HC Appeal {span_txt}", 6)
-    elif years_elapsed and years_elapsed > 1:
-        mid_label = _short_words(f"Appeals Managed Over {years_elapsed} Years", 6)
-    elif "reference" in f_low:
-        mid_label = "Constitution Bench Reference Heard"
-    else:
-        mid_label = "High Court Appeal Reviewed"
 
-    # Node 3: Supreme Court hearing / Bench (5-6 words)
-    if judge:
-        first_judge = re.split(r"[,;&]", judge)[0].strip()
-        sc_label = _short_words(f"SC Bench {first_judge}", 6)
-    elif file_number:
-        sc_label = _short_words(f"SC Heard {file_number}", 6)
-    else:
-        sc_label = "Supreme Court Bench Heard Arguments"
+    if court_level == "high_court":
+        short_court = f"{state} HC" if state and state != "All India" else "High Court"
+        if years_elapsed and years_elapsed > 1:
+            mid_label = _short_words(f"{short_court} Pleadings {span_txt}", 6)
+        elif "state of" in (case_title or "").lower():
+            mid_label = _short_words(f"State Response Filed in {short_court}", 6)
+        else:
+            mid_label = _short_words(f"Notices & Counter Filed {span_txt}", 6)
 
-    # Node 4: Final judgment / outcome (5-6 words)
-    order_m = re.search(r"Final Order:\s*(.+)$", holdings or "", re.I)
-    if order_m:
-        verdict_raw = re.sub(r"[^A-Za-z0-9\s-]", " ", order_m.group(1))
-        end_label = _short_words(verdict_raw, 6)
-    elif re.search(r"\ballowed\b", h_low):
-        end_label = "Supreme Court Allowed Appeal"
-    elif re.search(r"\bdismissed\b|\bdismissing\b", h_low):
-        end_label = "Supreme Court Dismissed Appeal"
-    elif re.search(r"\bheld\b", h_low):
-        held_part = re.split(r"\bheld\b[:\s]*", holdings, maxsplit=1, flags=re.I)[-1]
-        held_clean = re.sub(r"[^A-Za-z0-9\s-]", " ", held_part)
-        end_label = _short_words(f"SC Held {_short_words(held_clean, 4)}", 6)
-    else:
-        end_label = "Supreme Court Judgment Pronounced"
+        if judge:
+            first_judge = re.split(r"[,;&]", judge)[0].strip()
+            bench_label = _short_words(f"HC Bench {first_judge}", 6)
+        else:
+            bench_label = _short_words(f"{short_court} Heard Matter", 6)
 
-    return [
-        {
-            "step_id": "origin",
-            "year_label": start_yr,
-            "stage": "Case Started",
-            "short_label": start_label,
-            "detail": forwardings or f"{case_title} originated before lower court / writ jurisdiction around {start_yr}.",
-        },
-        {
-            "step_id": "appeals",
-            "year_label": f"{start_yr}→{end_yr}" if start_yr != end_yr else mid_yr,
-            "stage": f"Managed ({years_elapsed or 1} yrs)",
-            "short_label": mid_label,
-            "detail": forwardings or (timeline or f"Managed through appellate proceedings leading up to {end_yr}."),
-        },
-        {
-            "step_id": "supreme_court",
-            "year_label": end_yr,
-            "stage": "Supreme Court",
-            "short_label": sc_label,
-            "detail": f"Heard at the Supreme Court of India ({file_number or 'SC Record'})" + (f" before {judge}." if judge else "."),
-        },
-        {
-            "step_id": "judgment",
-            "year_label": end_yr,
-            "stage": "Final Judgment",
-            "short_label": end_label,
-            "detail": holdings[:340] + ("..." if len(holdings) > 340 else ""),
-        },
-    ]
+        order_m = re.search(r"Final Order:\s*(.+)$", holdings or "", re.I)
+        if order_m:
+            verdict_raw = re.sub(r"[^A-Za-z0-9\s-]", " ", order_m.group(1))
+            end_label = _short_words(f"HC {verdict_raw}", 6)
+        elif re.search(r"\ballowed\b", h_low):
+            end_label = _short_words(f"{short_court} Allowed Petition", 6)
+        elif re.search(r"\bdismissed\b|\bdismissing\b", h_low):
+            end_label = _short_words(f"{short_court} Dismissed Petition", 6)
+        elif re.search(r"\bdisposed\b", h_low):
+            end_label = _short_words(f"{short_court} Disposed Petition", 6)
+        else:
+            end_label = _short_words(f"{short_court} Order Pronounced", 6)
+
+        steps: list[dict[str, Any]] = [
+            {
+                "step_id": "origin",
+                "year_label": start_yr,
+                "stage": "Case Filed",
+                "short_label": start_label,
+                "detail": forwardings or f"{case_title} filed in {court} ({file_number or start_yr}).",
+                "parent_id": None,
+                "court_tag": short_court,
+            },
+            {
+                "step_id": "appeals",
+                "year_label": f"{start_yr}→{end_yr}" if start_yr != end_yr else mid_yr,
+                "stage": f"Pleadings ({years_elapsed or 1} yrs)",
+                "short_label": mid_label,
+                "detail": forwardings or (timeline or f"Pleadings, State counter-affidavit, and hearings in {court}."),
+                "parent_id": "origin",
+                "court_tag": short_court,
+            },
+            {
+                "step_id": "high_court",
+                "year_label": end_yr,
+                "stage": short_court,
+                "short_label": bench_label,
+                "detail": f"Heard at {court} ({file_number or 'HC Record'})" + (f" before {judge}." if judge else "."),
+                "parent_id": "appeals",
+                "court_tag": short_court,
+            },
+            {
+                "step_id": "judgment",
+                "year_label": end_yr,
+                "stage": "HC Order",
+                "short_label": end_label,
+                "detail": holdings[:340] + ("..." if len(holdings) > 340 else ""),
+                "parent_id": "high_court",
+                "court_tag": short_court,
+            },
+        ]
+    else:
+        hc_match = re.search(r"([A-Z][a-z]+(?:\s+&\s+[A-Z][a-z]+)?)\s+High\s+Court", forwardings or "")
+        if hc_match:
+            hc_name = hc_match.group(1)
+            mid_label = _short_words(f"{hc_name} HC Appeal {span_txt}", 6)
+        elif years_elapsed and years_elapsed > 1:
+            mid_label = _short_words(f"Appeals Managed Over {years_elapsed} Years", 6)
+        elif "reference" in f_low:
+            mid_label = "Constitution Bench Reference Heard"
+        else:
+            mid_label = "High Court Appeal Reviewed"
+
+        if judge:
+            first_judge = re.split(r"[,;&]", judge)[0].strip()
+            sc_label = _short_words(f"SC Bench {first_judge}", 6)
+        elif file_number:
+            sc_label = _short_words(f"SC Heard {file_number}", 6)
+        else:
+            sc_label = "Supreme Court Bench Heard Arguments"
+
+        order_m = re.search(r"Final Order:\s*(.+)$", holdings or "", re.I)
+        if order_m:
+            verdict_raw = re.sub(r"[^A-Za-z0-9\s-]", " ", order_m.group(1))
+            end_label = _short_words(verdict_raw, 6)
+        elif re.search(r"\ballowed\b", h_low):
+            end_label = "Supreme Court Allowed Appeal"
+        elif re.search(r"\bdismissed\b|\bdismissing\b", h_low):
+            end_label = "Supreme Court Dismissed Appeal"
+        elif re.search(r"\bheld\b", h_low):
+            held_part = re.split(r"\bheld\b[:\s]*", holdings, maxsplit=1, flags=re.I)[-1]
+            held_clean = re.sub(r"[^A-Za-z0-9\s-]", " ", held_part)
+            end_label = _short_words(f"SC Held {_short_words(held_clean, 4)}", 6)
+        else:
+            end_label = "Supreme Court Judgment Pronounced"
+
+        steps = [
+            {
+                "step_id": "origin",
+                "year_label": start_yr,
+                "stage": "Case Started",
+                "short_label": start_label,
+                "detail": forwardings or f"{case_title} originated before lower court / writ jurisdiction around {start_yr}.",
+                "parent_id": None,
+                "court_tag": "Origin",
+            },
+            {
+                "step_id": "appeals",
+                "year_label": f"{start_yr}→{end_yr}" if start_yr != end_yr else mid_yr,
+                "stage": f"Managed ({years_elapsed or 1} yrs)",
+                "short_label": mid_label,
+                "detail": forwardings or (timeline or f"Managed through appellate proceedings leading up to {end_yr}."),
+                "parent_id": "origin",
+                "court_tag": "High Court",
+            },
+            {
+                "step_id": "supreme_court",
+                "year_label": end_yr,
+                "stage": "Supreme Court",
+                "short_label": sc_label,
+                "detail": f"Heard at the Supreme Court of India ({file_number or 'SC Record'})" + (f" before {judge}." if judge else "."),
+                "parent_id": "appeals",
+                "court_tag": "Supreme Court",
+            },
+            {
+                "step_id": "judgment",
+                "year_label": end_yr,
+                "stage": "Final Judgment",
+                "short_label": end_label,
+                "detail": holdings[:340] + ("..." if len(holdings) > 340 else ""),
+                "parent_id": "supreme_court",
+                "court_tag": "Supreme Court",
+            },
+        ]
+
+    # Attach linked cross-court proceedings as branching DAG nodes when present
+    if linked_proceedings:
+        for idx, lp in enumerate(linked_proceedings[:2]):
+            steps.append(
+                {
+                    "step_id": str(lp.get("proc_id") or f"branch_{idx}"),
+                    "year_label": str(lp.get("decision_year") or lp.get("filing_year") or end_yr),
+                    "stage": str(lp.get("relation_type") or "Parallel Branch").replace("_", " ").title(),
+                    "short_label": _short_words(str(lp.get("summary_label") or lp.get("court_name") or "Related Court Order"), 6),
+                    "detail": str(lp.get("detail") or f"{lp.get('court_name', '')} ({lp.get('case_no', '')})").strip(),
+                    "parent_id": str(lp.get("parent_proc_id") or ("supreme_court" if court_level == "supreme_court" else "appeals")),
+                    "court_tag": str(lp.get("court_name") or "Linked Court"),
+                }
+            )
+    return steps
+
 

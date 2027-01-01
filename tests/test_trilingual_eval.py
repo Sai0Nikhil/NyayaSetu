@@ -73,3 +73,48 @@ def test_trilingual_conversational_retrieval_accuracy():
             assert forbidden_violations == 0, f"Off-topic false positives detected: {forbidden_violations}"
             if case_checks:
                 assert (case_hits / case_checks) >= 0.85, f"Landmark case Hit@5 too low: {case_hits}/{case_checks}"
+
+            # Multi-court corpus stats, expanded Bare Acts (1,867+), Telangana HC filter, and cross-court branching
+            stats_res = client.get("/corpus/stats")
+            assert stats_res.status_code == 200
+            st = stats_res.json()
+            assert st["supreme_court_count"] >= 16472
+            assert st["high_court_count"] >= 900
+            assert st["total_statute_sections"] >= 1800
+
+            cpa_res = client.post(
+                "/search/nyayasetu",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"query": "Builder delayed flat handover deficiency in service consumer complaint refund", "top_k": 4},
+            )
+            assert cpa_res.status_code == 200, cpa_res.text
+            cpa_body = cpa_res.json()
+            assert any("Consumer" in s["act_name"] for s in cpa_body.get("statutes", []))
+            assert "Legal Focus" in cpa_body["analysis"] or "Consumer" in cpa_body["analysis"]
+
+            hc_res = client.post(
+                "/search/nyayasetu",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={
+                    "query": "writ petition state government quashing bail appeal",
+                    "top_k": 5,
+                    "court_filter": "high_court",
+                    "state_filter": "Telangana",
+                },
+            )
+            assert hc_res.status_code == 200, hc_res.text
+            hc_cases = hc_res.json()["cases"]
+            assert len(hc_cases) >= 1
+            for hc in hc_cases:
+                assert hc["court_level"] == "high_court"
+                assert hc["state"] == "Telangana"
+                assert "Telangana" in hc["binding_scope"]
+
+            arnesh_res = client.post(
+                "/search/nyayasetu",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"query": "Arnesh Kumar arrest without notice 498A", "top_k": 3},
+            )
+            assert arnesh_res.status_code == 200
+            arnesh_cases = [c for c in arnesh_res.json()["cases"] if "Arnesh Kumar" in c["case_title"]]
+            assert arnesh_cases and len(arnesh_cases[0]["chronology"]) >= 5

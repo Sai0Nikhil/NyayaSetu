@@ -34,12 +34,13 @@ from nyayasetu_shared.schemas import (
     StatuteMatch,
 )
 from services.case_engine.issue_router import ISSUE_CATALOG, LegalIssueSpec, route_legal_issues
-from services.case_engine.parser import build_chronology_steps
+from services.case_engine.parser import build_chronology_steps, extract_state_submission
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.getenv("CASES_DATA_DIR", str(ROOT / "data" / "cases")))
 SQLITE_PATH = DATA_DIR / "sc_cases.sqlite"
 EMB_PATH = DATA_DIR / "sc_embeddings.npy"
+HOLD_EMB_PATH = DATA_DIR / "holding_embeddings.npy"
 IDS_PATH = DATA_DIR / "sc_case_ids.json"
 STAT_EMB_PATH = DATA_DIR / "statute_embeddings.npy"
 STAT_IDS_PATH = DATA_DIR / "statute_ids.json"
@@ -62,12 +63,17 @@ class CaseStore:
     def __init__(self) -> None:
         self.conn: sqlite3.Connection | None = None
         self.embeddings: np.ndarray | None = None
+        self.holding_embeddings: np.ndarray | None = None
         self.case_ids: list[str] = []
+        self.row_court_levels: list[str] = []
+        self.row_states: list[str] = []
         self.statute_embeddings: np.ndarray | None = None
         self.statute_ids: list[str] = []
         self.issue_proto_embeddings: np.ndarray | None = None
         self.embedder: TextEmbedding | None = None
         self.total_judgments: int = 0
+        self.supreme_court_count: int = 0
+        self.high_court_count: int = 0
         self.total_statutes: int = 0
         self.years_covered: str = "1948–2026"
 
@@ -83,11 +89,26 @@ class CaseStore:
         if y_min and y_max:
             self.years_covered = f"{y_min}–{y_max}"
 
+        cols = {r[1] for r in self.conn.execute("PRAGMA table_info(cases)").fetchall()}
+        if "court_level" in cols and "state" in cols:
+            meta_rows = self.conn.execute("SELECT court_level, state FROM cases ORDER BY row_idx ASC").fetchall()
+            self.row_court_levels = [str(r[0] or "supreme_court") for r in meta_rows]
+            self.row_states = [str(r[1] or "All India") for r in meta_rows]
+            self.supreme_court_count = sum(1 for lv in self.row_court_levels if lv == "supreme_court")
+            self.high_court_count = sum(1 for lv in self.row_court_levels if lv == "high_court")
+        else:
+            self.row_court_levels = ["supreme_court"] * self.total_judgments
+            self.row_states = ["All India"] * self.total_judgments
+            self.supreme_court_count = self.total_judgments
+            self.high_court_count = 0
+
         self.total_statutes = int(self.conn.execute("SELECT COUNT(*) FROM statutes").fetchone()[0] or 0)
 
         if EMB_PATH.exists() and IDS_PATH.exists():
             self.embeddings = np.load(EMB_PATH).astype(np.float32)
             self.case_ids = json.loads(IDS_PATH.read_text(encoding="utf-8"))
+        if HOLD_EMB_PATH.exists():
+            self.holding_embeddings = np.load(HOLD_EMB_PATH).astype(np.float32)
         if STAT_EMB_PATH.exists() and STAT_IDS_PATH.exists():
             self.statute_embeddings = np.load(STAT_EMB_PATH).astype(np.float32)
             self.statute_ids = json.loads(STAT_IDS_PATH.read_text(encoding="utf-8"))
@@ -146,6 +167,14 @@ def _embed_query(query: str) -> np.ndarray | None:
     return mat[0] if mat is not None and len(mat) > 0 else None
 
 
+_CURATED_STATUTE_PREFIXES = (
+    "bns_bnss_bsa_2023_",
+    "constitution_key_articles_",
+    "ipc_crpc_iea_legacy_",
+    "motor_vehicles_corruption_civic_",
+)
+
+
 def _match_statutes(
     conn: sqlite3.Connection,
     query: str,
@@ -154,34 +183,77 @@ def _match_statutes(
     limit: int = 5,
 ) -> list[StatuteMatch]:
     tokens = _tokenize_query(query)
-    q_nums = set(re.findall(r"\b\d+[a-z]?\b", query.lower()))
+    q_low = query.lower()
+    explicit_def = any(k in q_low for k in ("definition", "define ", "short title", "commencement"))
+    # Capture statutory numbers explicitly tied to legal terms or 2+ digit codes (skip "2000" rupees noise unless IT Act 2000)
+    q_nums = {
+        n
+        for n in re.findall(r"\b(\d+[a-z]?)\b", q_low)
+        if not (n.isdigit() and int(n) >= 600 and int(n) not in (1860, 1872, 1881, 1882, 1955, 1988, 1996, 2000, 2019, 2023))
+    }
     token_res = [(t, re.compile(rf"\b{re.escape(t)}\b")) for t in tokens]
     issue_kws = [kw for iss in (matched_issues or []) for kw in iss.statute_keywords]
 
-    # Prefer semantic similarity when statute_embeddings.npy is loaded
     if q_vec is not None and store.statute_embeddings is not None and len(store.statute_embeddings) > 0:
         ssims = store.statute_embeddings @ q_vec
-        rows_by_id = {
-            r["statute_id"]: r
-            for r in conn.execute("SELECT statute_id, section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
-        }
+        cand_n = min(65, len(ssims))
+        top_idx = np.argpartition(-ssims, cand_n - 1)[:cand_n]
+        cand_sids: set[str] = {store.statute_ids[int(i)] for i in top_idx if int(i) < len(store.statute_ids)}
+        sim_by_sid = {store.statute_ids[int(i)]: float(ssims[int(i)]) for i in range(len(store.statute_ids))}
+
+        # Supplement with statutes_fts hits when available
+        fts_terms = list(dict.fromkeys(tokens + [kw.split()[0] for kw in issue_kws if kw]))[:12]
+        if fts_terms:
+            try:
+                fts_expr = " OR ".join(f'"{t}"' for t in fts_terms if t.isalnum())
+                if fts_expr:
+                    for fr in conn.execute(
+                        "SELECT statute_id FROM statutes WHERE rowid IN (SELECT rowid FROM statutes_fts WHERE statutes_fts MATCH ? LIMIT 35)",
+                        (fts_expr,),
+                    ).fetchall():
+                        cand_sids.add(fr["statute_id"])
+            except sqlite3.OperationalError:
+                pass
+
+        # Always keep curated landmark Bare Acts in the candidate pool (~53 rows)
+        for cr in conn.execute("SELECT statute_id FROM statutes WHERE rowid <= 60").fetchall():
+            cand_sids.add(cr["statute_id"])
+
+        placeholders = ",".join("?" for _ in cand_sids)
+        rows = conn.execute(
+            f"SELECT statute_id, section, act_name, title, summary, era, search_blob FROM statutes WHERE statute_id IN ({placeholders})",
+            list(cand_sids),
+        ).fetchall()
+
         scored_sem: list[tuple[float, sqlite3.Row]] = []
-        for idx, sid in enumerate(store.statute_ids):
-            r = rows_by_id.get(sid)
-            if r is None:
-                continue
-            sim = float(ssims[idx])
+        for r in rows:
+            sid = r["statute_id"]
+            sim = sim_by_sid.get(sid, 0.45)
             sec_low = r["section"].lower()
+            title_low = r["title"].lower()
             blob = r["search_blob"]
+            if not explicit_def and (
+                title_low.startswith("short title") or title_low == "definitions" or title_low.startswith("definitions.")
+            ):
+                continue
             lex_bonus = 0.03 * sum(1 for _, pat in token_res if pat.search(blob))
-            sec_bonus = 0.12 * sum(1 for n in q_nums if re.search(rf"\b{re.escape(n)}\b", sec_low))
-            issue_bonus = 0.14 * sum(1 for kw in issue_kws if kw in blob or kw in sec_low)
-            total = sim + lex_bonus + sec_bonus + issue_bonus
-            if sim >= 0.56 or sec_bonus > 0 or lex_bonus >= 0.09 or issue_bonus > 0:
+            title_bonus = 0.05 * sum(1 for _, pat in token_res if pat.search(title_low))
+            sec_bonus = 0.14 * sum(1 for n in q_nums if re.search(rf"\b{re.escape(n)}\b", sec_low))
+            issue_bonus = 0.13 * sum(1 for kw in issue_kws if kw in blob or kw in sec_low)
+            curated_bonus = 0.045 if sid.startswith(_CURATED_STATUTE_PREFIXES) else 0.0
+            total = sim + lex_bonus + title_bonus + sec_bonus + issue_bonus + curated_bonus
+            if sim >= 0.56 or sec_bonus > 0 or (lex_bonus >= 0.09 and sim >= 0.48) or issue_bonus > 0:
                 scored_sem.append((total, r))
+
         scored_sem.sort(key=lambda x: x[0], reverse=True)
-        if scored_sem:
-            return [
+        out: list[StatuteMatch] = []
+        seen_keys: set[str] = set()
+        for _, r in scored_sem:
+            k = r["section"].lower()
+            if k in seen_keys:
+                continue
+            seen_keys.add(k)
+            out.append(
                 StatuteMatch(
                     section=r["section"],
                     act_name=r["act_name"],
@@ -189,12 +261,15 @@ def _match_statutes(
                     summary=r["summary"],
                     era=r["era"],
                 )
-                for _, r in scored_sem[:limit]
-            ]
+            )
+            if len(out) >= limit:
+                break
+        if out:
+            return out
 
     if not tokens and not issue_kws:
         return []
-    rows = conn.execute("SELECT section, act_name, title, summary, era, search_blob FROM statutes").fetchall()
+    rows = conn.execute("SELECT section, act_name, title, summary, era, search_blob FROM statutes LIMIT 300").fetchall()
     scored: list[tuple[float, sqlite3.Row]] = []
     for r in rows:
         blob = r["search_blob"]
@@ -222,6 +297,10 @@ def _match_statutes(
     ]
 
 
+def _row_get(row: sqlite3.Row, key: str, default: Any = None) -> Any:
+    return row[key] if key in row.keys() else default
+
+
 def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDossier:
     cid = row["case_id"]
     try:
@@ -229,6 +308,28 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
     except ValueError:
         secs = []
     clean_holdings = re.sub(r"^[%#*_`\s]+", "", str(row["holdings"] or "")).strip()
+    court_level = str(_row_get(row, "court_level") or "supreme_court")
+    state = str(_row_get(row, "state") or "All India")
+    binding_scope = str(
+        _row_get(row, "binding_scope")
+        or ("Binding Pan-India (Article 141)" if court_level == "supreme_court" else f"Binding in {state} · Persuasive across India")
+    )
+    matter_id = _row_get(row, "matter_id")
+    state_sub = _row_get(row, "state_submission")
+    if not state_sub and _row_get(row, "full_text"):
+        state_sub = extract_state_submission(str(row["full_text"]))
+
+    linked_procs: list[dict[str, Any]] = []
+    if matter_id and store.conn is not None:
+        try:
+            proc_rows = store.conn.execute(
+                "SELECT * FROM matter_proceedings WHERE matter_id = ?",
+                (matter_id,),
+            ).fetchall()
+            linked_procs = [dict(pr) for pr in proc_rows]
+        except sqlite3.OperationalError:
+            linked_procs = []
+
     raw_chronology = build_chronology_steps(
         case_title=row["case_title"],
         file_number=row["file_number"],
@@ -238,12 +339,19 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         judge=row["judge"],
         forwardings=row["forwardings"],
         holdings=clean_holdings,
+        court_level=court_level,
+        court=row["court"],
+        state=state,
+        linked_proceedings=linked_procs,
     )
     return CourtCaseDossier(
         case_id=cid,
         case_title=row["case_title"],
         file_number=row["file_number"],
         court=row["court"],
+        court_level=court_level,
+        state=state,
+        binding_scope=binding_scope,
         judgment_year=row["judgment_year"],
         years_elapsed=row["years_elapsed"],
         timeline=row["timeline"],
@@ -253,6 +361,8 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         petitioner_counsel=row["petitioner_counsel"],
         respondent_counsel=row["respondent_counsel"],
         forwardings=row["forwardings"],
+        state_submission=state_sub,
+        matter_id=matter_id,
         sections_cited=secs,
         holdings=clean_holdings,
         chronology=[ChronologyStep(**step) for step in raw_chronology],
@@ -263,7 +373,117 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
     )
 
 
-def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
+def _passes_court_filter(rid: int, court_filter: str, state_filter: str) -> bool:
+    if court_filter != "all" and rid < len(store.row_court_levels):
+        if store.row_court_levels[rid] != court_filter:
+            return False
+    if state_filter and state_filter.lower() != "all" and rid < len(store.row_states):
+        if store.row_states[rid].lower() != state_filter.lower():
+            return False
+    return True
+
+
+def _first_sentences(text: str, max_chars: int = 260) -> str:
+    cleaned = re.sub(r"\s+", " ", (text or "")).strip()
+    if len(cleaned) <= max_chars:
+        return cleaned
+    cut = cleaned[:max_chars]
+    for sep in (". ", "; ", ", "):
+        idx = cut.rfind(sep)
+        if idx >= 110:
+            return cut[: idx + 1].strip()
+    return cut.rsplit(" ", 1)[0].strip() + "..."
+
+
+def _try_local_llm_synthesis(
+    query: str,
+    statutes: list[StatuteMatch],
+    dossiers: list[CourtCaseDossier],
+) -> str | None:
+    if os.getenv("ENABLE_LOCAL_LLM_SYNTHESIS", "false").lower() != "true":
+        return None
+    ollama_url = os.getenv("OLLAMA_URL", "http://host.docker.internal:11434").rstrip("/")
+    model = os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
+    stat_ctx = "\n".join(f"- {s.section} ({s.act_name}): {s.summary[:260]}" for s in statutes[:4]) or "None"
+    case_ctx = "\n".join(
+        f"- {d.case_title} [{d.file_number or d.court}, {d.judgment_year or 'n.d.'} | {d.binding_scope}]: "
+        f"{_first_sentences(d.holdings, 260)}"
+        for d in dossiers[:3]
+    ) or "None"
+    prompt = (
+        "You are NyayaSetu Indian Legal AI. Answer the user's legal situation concisely in 3-4 sentences "
+        "grounded STRICTLY in the retrieved Indian Bare Acts and Court Holdings below. "
+        "Cite exact section numbers and case titles. Never fabricate sections or holdings.\n\n"
+        f"User Query: {query[:600]}\n\nRetrieved Bare Acts:\n{stat_ctx}\n\nRetrieved Precedents:\n{case_ctx}"
+    )
+    try:
+        with httpx.Client(timeout=12.0) as client:
+            resp = client.post(
+                f"{ollama_url}/api/chat",
+                json={
+                    "model": model,
+                    "stream": False,
+                    "options": {"temperature": 0.1, "num_predict": 220},
+                    "messages": [{"role": "user", "content": prompt}],
+                },
+            )
+        if resp.status_code == 200:
+            content = str(resp.json().get("message", {}).get("content") or "").strip()
+            if len(content) >= 40:
+                return content
+    except Exception:
+        return None
+    return None
+
+
+def _synthesize_grounded_analysis(
+    query: str,
+    matched_issues: list[LegalIssueSpec],
+    statutes: list[StatuteMatch],
+    dossiers: list[CourtCaseDossier],
+    total_judgments: int,
+    years_covered: str,
+) -> str:
+    if not statutes and not dossiers:
+        return "No close statutory or Indian court matches were found. Try describing the offence, section number, or dispute type."
+
+    llm_ans = _try_local_llm_synthesis(query, statutes, dossiers)
+    if llm_ans:
+        return llm_ans
+
+    parts: list[str] = []
+    if matched_issues:
+        parts.append(f"Legal Focus — {matched_issues[0].label}.")
+    if statutes:
+        top_st = statutes[0]
+        st_brief = f"{top_st.section} ({top_st.title}): {_first_sentences(top_st.summary, 220)}"
+        if len(statutes) > 1:
+            sec2 = statutes[1]
+            st_brief += f" Paired with {sec2.section} ({_first_sentences(sec2.summary, 150)})."
+        parts.append(st_brief)
+
+    if dossiers:
+        top_c = dossiers[0]
+        scope_tag = top_c.binding_scope or ("Binding Pan-India (Article 141)" if top_c.court_level == "supreme_court" else "High Court Precedent")
+        ref_tag = f" [{top_c.file_number}]" if top_c.file_number else ""
+        ratio = _first_sentences(top_c.holdings, 250)
+        parts.append(
+            f"Lead Precedent ({len(dossiers)} dossiers from {total_judgments:,} SC+HC judgments, {years_covered}): "
+            f"{top_c.case_title}{ref_tag} ({scope_tag}) — {ratio}"
+        )
+        if top_c.state_submission:
+            parts.append("Note: State Government / Respondent counter-submissions are separated from binding Court Ratio inside the dossier.")
+    else:
+        parts.append("No close court precedents met the relevance threshold in the local archive; rely on the matched Bare Act provisions above.")
+    return " ".join(parts)
+
+
+def search_local_nyayasetu(
+    query: str,
+    top_k: int = 6,
+    court_filter: str = "all",
+    state_filter: str = "all",
+) -> CaseSearchResponse:
     t0 = time.perf_counter()
     if store.conn is None:
         raise HTTPException(status_code=503, detail="Local legal corpus is not loaded.")
@@ -276,7 +496,7 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         proto_matrix=store.issue_proto_embeddings,
     )
 
-    # 1. Statutes-first matching with deterministic issue keyword boost
+    # 1. Statutes-first matching across ~2,200+ Bare Act sections + crosswalks
     statutes = _match_statutes(
         store.conn,
         query,
@@ -294,18 +514,35 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
     scores: dict[int, float] = {}
     sims: np.ndarray | None = None
 
-    # 2. Multi-query dense similarity (raw story + structured issue legal queries)
+    # 2. Multi-query dense similarity (document vector + focused Court Holding vector)
     if store.embeddings is not None and q_vec is not None and len(store.embeddings) > 0:
         sims = store.embeddings @ q_vec
         if exp_vecs is not None and len(exp_vecs) > 0:
             exp_sims = (store.embeddings @ exp_vecs.T).max(axis=1)
             sims = np.maximum(sims, 0.94 * exp_sims)
 
-        cand_k = min(90, len(sims))
+        if store.holding_embeddings is not None and len(store.holding_embeddings) == len(sims):
+            hold_sims = store.holding_embeddings @ q_vec
+            if exp_vecs is not None and len(exp_vecs) > 0:
+                hold_exp = (store.holding_embeddings @ exp_vecs.T).max(axis=1)
+                hold_sims = np.maximum(hold_sims, 0.96 * hold_exp)
+            sims = np.clip(np.maximum(sims, 1.04 * hold_sims), -1.0, 1.0)
+
+        # Apply optional court/state mask cleanly before top-k selection
+        if (court_filter != "all" or (state_filter and state_filter.lower() != "all")) and len(store.row_court_levels) == len(sims):
+            mask = np.ones(len(sims), dtype=bool)
+            if court_filter != "all":
+                mask &= np.array([lv == court_filter for lv in store.row_court_levels], dtype=bool)
+            if state_filter and state_filter.lower() != "all":
+                sf_low = state_filter.lower()
+                mask &= np.array([st.lower() == sf_low for st in store.row_states], dtype=bool)
+            sims = np.where(mask, sims, -1.0)
+
+        cand_k = min(100, len(sims))
         top_dense = np.argpartition(-sims, cand_k - 1)[:cand_k]
         top_dense = top_dense[np.argsort(-sims[top_dense])]
         top_sim = float(sims[top_dense[0]]) if len(top_dense) > 0 else 0.0
-        min_sim = max(0.56, top_sim - 0.045)
+        min_sim = max(0.55, top_sim - 0.048)
         for rank, idx in enumerate(top_dense):
             sim_val = float(sims[idx])
             if sim_val >= min_sim:
@@ -317,21 +554,23 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         fts_expr = " OR ".join(f'"{t}"' for t in combined_tokens)
         try:
             fts_rows = store.conn.execute(
-                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 75",
+                "SELECT rowid FROM cases_fts WHERE cases_fts MATCH ? ORDER BY rank LIMIT 90",
                 (fts_expr,),
             ).fetchall()
             for rank, fr in enumerate(fts_rows):
                 rid = int(fr[0])
-                if sims is None or float(sims[rid]) >= 0.56:
+                if not _passes_court_filter(rid, court_filter, state_filter):
+                    continue
+                if sims is None or float(sims[rid]) >= 0.54:
                     fts_hits.add(rid)
                     scores[rid] = scores.get(rid, 0.0) + (0.24 / (20.0 + rank))
         except sqlite3.OperationalError:
             pass
 
-    # 4. Direct statutory code / landmark name boost (e.g. 498A, 35(3), 138, 181, 200, Puttaswamy)
+    # 4. Direct statutory code / landmark name boost
     q_codes = set(
         re.findall(
-            r"\b(?:498a|41a|65b|66a|66c|66d|124a|304a|35|85|103|106|111|138|152|173|177|181|196|198|200|302|308|438|482|528|19|21|32|368)\b",
+            r"\b(?:498a|41a|65b|66a|66c|66d|124a|304a|10|11|13|19|21|24|32|34|35|73|74|85|103|106|111|125|138|144|152|154|163|173|175|177|181|196|198|200|302|308|318|368|420|438|482|528)\b",
             f"{query} {' '.join(expanded_texts)}".lower(),
         )
     )
@@ -342,17 +581,21 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
             )
         ).fetchall()
         for r in cur_rows:
+            rid = int(r["row_idx"])
+            if not _passes_court_filter(rid, court_filter, state_filter):
+                continue
             blob_c = f"{r['case_title']} {r['sections_cited']}".lower()
             hits_c = sum(1 for qc in q_codes if re.search(rf"\b{re.escape(qc)}\b", blob_c))
             if hits_c > 0:
-                rid = int(r["row_idx"])
                 base = float(sims[rid]) * 0.76 if sims is not None else 0.42
                 scores[rid] = max(scores.get(rid, base), base) + (0.08 * min(hits_c, 3))
 
-    # Curated landmark tie-breaker only when candidate already passed semantic/lexical screen
+    # Precedent Hierarchy: Supreme Court (Art. 141) priority over regional HC + curated landmark nudge
     for rid in list(scores.keys()):
-        if rid < 10 and (sims is None or float(sims[rid]) >= 0.57):
+        if rid < 10 and (sims is None or float(sims[rid]) >= 0.56):
             scores[rid] *= 1.06
+        elif court_filter == "all" and rid < len(store.row_court_levels) and store.row_court_levels[rid] == "supreme_court":
+            scores[rid] *= 1.035
 
     # 5. Candidate holding rerank + off-topic exclusion filter + strict confidence gate
     shortlist_ids = [rid for rid, _ in sorted(scores.items(), key=lambda x: x[1], reverse=True)[:25]]
@@ -370,11 +613,10 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
         reranked: list[tuple[float, sqlite3.Row]] = []
         for rid in shortlist_ids:
             row = row_map.get(rid)
-            if row is None:
+            if row is None or not _passes_court_filter(rid, court_filter, state_filter):
                 continue
             text_low = f"{row['case_title']} {row['sections_cited']} {row['holdings']}".lower()
             if exclude_terms and any(ex in text_low for ex in exclude_terms):
-                # Drop obvious topic mismatches (e.g., brothel traps on traffic-bribe stories)
                 continue
 
             sc = scores[rid]
@@ -383,7 +625,7 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
             yr = row["judgment_year"] or 0
             recency = 0.025 if yr >= 2015 else 0.0
             final_sc = sc + (0.018 * min(tok_hits, 6)) + (0.05 * min(kw_hits, 3)) + recency
-            min_gate = 0.50 if (sims is not None and float(sims[rid]) < 0.55 and rid not in fts_hits) else 0.43
+            min_gate = 0.50 if (sims is not None and float(sims[rid]) < 0.54 and rid not in fts_hits) else 0.42
             if final_sc >= min_gate:
                 reranked.append((final_sc, row))
 
@@ -403,23 +645,14 @@ def search_local_nyayasetu(query: str, top_k: int = 6) -> CaseSearchResponse:
                 seen_sec.add(s)
                 applicable_sections.append(s)
 
-    if statutes or dossiers:
-        stat_part = (
-            f"Matched {len(statutes)} statutory provisions ({', '.join(s.section for s in statutes[:3])}). "
-            if statutes
-            else ""
-        )
-        case_part = (
-            f"Retrieved {len(dossiers)} relevant Supreme Court case dossiers from {store.total_judgments:,} indexed Indian judgments "
-            f"(spanning {store.years_covered}), led by {dossiers[0].case_title}"
-            + (f" [{dossiers[0].file_number}]" if dossiers[0].file_number else "")
-            + "."
-            if dossiers
-            else "No close Supreme Court precedents met the relevance threshold in the local archive; refer to the matched statutory provisions above."
-        )
-        analysis = f"{stat_part}{case_part}"
-    else:
-        analysis = "No close statutory or Supreme Court matches were found. Try describing the offence, section number, or dispute type."
+    analysis = _synthesize_grounded_analysis(
+        query=query,
+        matched_issues=matched_issues,
+        statutes=statutes,
+        dossiers=dossiers,
+        total_judgments=store.total_judgments,
+        years_covered=store.years_covered,
+    )
 
     notice_parts: list[str] = []
     if matched_issues:
@@ -551,6 +784,8 @@ async def corpus_stats() -> CorpusStatsResponse:
         total_downloadable_files=store.total_judgments,
         years_covered=store.years_covered,
         gemini_configured=bool(os.getenv("GEMINI_API_KEY", "").strip()),
+        supreme_court_count=store.supreme_court_count,
+        high_court_count=store.high_court_count,
     )
 
 
@@ -562,7 +797,7 @@ async def corpus_reload(_user: CurrentUser = Depends(get_current_user)) -> Corpu
 
 
 def _prepare_multilingual_search(raw_query: str, language_hint: str = "auto") -> tuple[str, str, str | None]:
-    """Detect Telugu/Hindi text and bridge it to English for 7,140 SC cases & Bare Acts search."""
+    """Detect Telugu/Hindi text and bridge it to English for Indian Supreme Court & High Court search."""
     cleaned = clean_multilingual_spoken_query(raw_query)
     detected = detect_script_language(cleaned)
     if detected == "en" and language_hint in ("te", "hi") and not cleaned.isascii():
@@ -579,7 +814,12 @@ async def search_nyayasetu_endpoint(
     _user: CurrentUser = Depends(get_current_user),
 ) -> CaseSearchResponse:
     search_q, detected_lang, translated_q = _prepare_multilingual_search(body.query, body.language)
-    res = search_local_nyayasetu(search_q, body.top_k)
+    res = search_local_nyayasetu(
+        search_q,
+        body.top_k,
+        court_filter=body.court_filter,
+        state_filter=body.state_filter,
+    )
     res.query = body.query
     res.detected_language = detected_lang
     res.translated_query = translated_q
@@ -650,6 +890,8 @@ async def search_by_voice(
     engine: str = Form(default="nyayasetu"),
     top_k: int = Form(default=6),
     language: str = Form(default="auto"),
+    court_filter: str = Form(default="all"),
+    state_filter: str = Form(default="all"),
     _user: CurrentUser = Depends(get_current_user),
     x_gemini_api_key: Optional[str] = Header(default=None),
 ) -> CaseSearchResponse:
@@ -689,7 +931,12 @@ async def search_by_voice(
             )
         result = _search_gemini_cloud(clean_query, k, key)
     else:
-        result = search_local_nyayasetu(search_query, k)
+        result = search_local_nyayasetu(
+            search_query,
+            k,
+            court_filter=court_filter,
+            state_filter=state_filter,
+        )
 
     result.query = clean_query
     result.transcript = clean_query
