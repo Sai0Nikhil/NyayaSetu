@@ -46,7 +46,8 @@ data/cases/
 *.wav
 *.mp3
 
-# IDE / OS
+# IDE / OS / Local-Only Presentation Notes
+docs/Review1_Speech*
 .vscode/
 .idea/
 .DS_Store
