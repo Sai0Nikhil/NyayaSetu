@@ -14,9 +14,11 @@
      ```bash
      .venv/bin/python services/case_engine/rebuild_sc_15y.py
      ```
-   - Incremental delta sync for new SC judgments:
+   - Incremental daily S3 delta sync (`flock`-guarded, updates embeddings + citation graph + reloads workers only after validation):
      ```bash
-     .venv/bin/python services/case_engine/sync_s3_sc.py --start-year 2026 --end-year 2026 --incremental
+     ./scripts/run_daily_s3_sync.sh
+     # Or manual check:
+     .venv/bin/python services/case_engine/sync_s3_sc.py --start-year 2026 --end-year 2027 --incremental
      ```
 2. **Optional Cloud Comparison Key (`Gemini` mode):**
    - Paste your Gemini API key directly in the UI (**Zero Key Storage**: stays strictly in browser RAM for the active tab — never saved to disk, `.env`, MongoDB, or Antigravity), or optionally set `GEMINI_API_KEY` in `.env` (`cp .env.example .env`).

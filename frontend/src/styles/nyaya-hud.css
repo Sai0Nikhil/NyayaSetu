@@ -1744,5 +1744,16 @@ code {
   }
 }
 
+.corpus-freshness-note {
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #fdf8e7;
+  border: 1px solid #e7d193;
+  color: #3f3109;
+  font-size: 0.83rem;
+  line-height: 1.45;
+}
+
+
 
 

@@ -88,8 +88,12 @@ class CaseStore:
         self.high_court_count: int = 0
         self.total_statutes: int = 0
         self.years_covered: str = "1948–2026"
+        self.newest_judgment_date: str | None = None
+        self.last_synced_at: str | None = None
 
     def load(self) -> None:
+        from datetime import datetime
+
         if not SQLITE_PATH.exists():
             raise RuntimeError(f"Case index not found at {SQLITE_PATH}. Run build_case_index.py first.")
         self.conn = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
@@ -99,6 +103,37 @@ class CaseStore:
         self.total_judgments = int(cnt or 0)
         if y_min and y_max:
             self.years_covered = f"{y_min}–{y_max}"
+
+        newest_dt = None
+        if y_max:
+            t_rows = self.conn.execute(
+                "SELECT timeline FROM cases WHERE judgment_year = ? AND timeline IS NOT NULL",
+                (y_max,),
+            ).fetchall()
+            for tr in t_rows:
+                for m_d in re.finditer(r"(\d{2})-(\d{2})-(\d{4})", str(tr[0] or "")):
+                    try:
+                        cand = datetime.strptime(m_d.group(0), "%d-%m-%Y")
+                        if cand.year <= y_max and (newest_dt is None or cand > newest_dt):
+                            newest_dt = cand
+                    except ValueError:
+                        continue
+            self.newest_judgment_date = newest_dt.strftime("%d %b %Y") if newest_dt else str(y_max)
+
+        sync_meta_path = DATA_DIR / "s3_last_check.json"
+        sync_ts = None
+        if sync_meta_path.exists():
+            try:
+                sync_ts = json.loads(sync_meta_path.read_text(encoding="utf-8")).get("last_checked_at")
+            except (ValueError, OSError):
+                sync_ts = None
+        if not sync_ts:
+            try:
+                r_sync = self.conn.execute("SELECT MAX(synced_at) FROM s3_sync_state").fetchone()
+                sync_ts = r_sync[0] if r_sync else None
+            except sqlite3.OperationalError:
+                sync_ts = None
+        self.last_synced_at = str(sync_ts) if sync_ts else None
 
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(cases)").fetchall()}
         if "court_level" in cols and "state" in cols:
@@ -761,6 +796,15 @@ def search_local_nyayasetu(
             if iss.flag_note:
                 notice_parts.append(iss.flag_note)
                 break
+    if store.newest_judgment_date and re.search(
+        r"\b(?:latest|recent|today|newest|current|2026|2027|this month|this week)\b",
+        query,
+        re.IGNORECASE,
+    ):
+        notice_parts.append(
+            f"Archive Coverage Notice: Newest Supreme Court judgment indexed is {store.newest_judgment_date} "
+            f"(eSCR reporting lag — check sci.gov.in for later rulings)"
+        )
 
     latency_ms = int((time.perf_counter() - t0) * 1000)
     return CaseSearchResponse(
@@ -972,6 +1016,8 @@ async def corpus_stats() -> CorpusStatsResponse:
         gemini_configured=bool(os.getenv("GEMINI_API_KEY", "").strip()),
         supreme_court_count=store.supreme_court_count,
         high_court_count=store.high_court_count,
+        newest_judgment_date=store.newest_judgment_date,
+        last_synced_at=store.last_synced_at,
     )
 
 

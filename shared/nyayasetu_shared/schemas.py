@@ -154,3 +154,5 @@ class CorpusStatsResponse(BaseModel):
     gemini_configured: bool
     supreme_court_count: int = 0
     high_court_count: int = 0
+    newest_judgment_date: Optional[str] = None
+    last_synced_at: Optional[str] = None

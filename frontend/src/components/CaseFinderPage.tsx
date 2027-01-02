@@ -355,9 +355,16 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             <h2 className="finder-heading">Ask Your Legal Problem or Case Question</h2>
           </div>
           {stats && (
-            <span className="mono-tag tag-neem">
-              {stats.total_judgments.toLocaleString()} Court Files Ready
-            </span>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+              <span className="mono-tag tag-neem">
+                {stats.total_judgments.toLocaleString()} Court Files Ready
+              </span>
+              {stats.newest_judgment_date && (
+                <span className="mono-tag tag-marigold" title="Newest judgment date indexed from AWS S3 eSCR">
+                  Newest Judgment: {stats.newest_judgment_date}
+                </span>
+              )}
+            </div>
           )}
         </div>
 
@@ -702,6 +709,25 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               <p style={{ margin: 0 }}>{result.analysis}</p>
             </div>
 
+            {result.engine === 'nyayasetu' && stats?.newest_judgment_date && (
+              <div className="corpus-freshness-note" style={{ marginTop: 10 }}>
+                <strong>Archive Coverage:</strong> Supreme Court judgments — newest in our database is{' '}
+                <strong>{stats.newest_judgment_date}</strong>
+                {stats.last_synced_at
+                  ? ` (Last S3 sync check: ${new Date(stats.last_synced_at).toLocaleDateString('en-IN', {
+                      day: '2-digit',
+                      month: 'short',
+                      year: 'numeric',
+                    })})`
+                  : ''}
+                . Coverage of recent weeks may be incomplete due to eSCR reporting lag — check{' '}
+                <a href="https://www.sci.gov.in/" target="_blank" rel="noreferrer" style={{ color: '#16352F', fontWeight: 700 }}>
+                  sci.gov.in
+                </a>{' '}
+                before relying on a result.
+              </div>
+            )}
+
             {result.applicable_sections.length > 0 && (
               <div style={{ marginTop: 14 }}>
                 <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
@@ -869,13 +895,25 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                         : 'Read Aloud'}
                     </button>
                     {c.download_pdf_url ? (
-                      <a
-                        className="btn-hud btn-marigold"
-                        href={c.download_pdf_url}
-                        download
-                      >
-                        <Download size={15} /> Download PDF
-                      </a>
+                      <>
+                        <a
+                          className="btn-hud btn-marigold"
+                          href={c.download_pdf_url}
+                          download
+                        >
+                          <Download size={15} /> Download PDF
+                        </a>
+                        {(c.judgment_year ?? 0) >= 2026 && (
+                          <a
+                            className="btn-hud btn-ghost"
+                            href={`${c.download_pdf_url}&raw=true`}
+                            download
+                            title="Download original untouched Supreme Court PDF scan (preserves digital signature)"
+                          >
+                            <FileText size={15} /> Original SC PDF
+                          </a>
+                        )}
+                      </>
                     ) : (
                       <span className="mono-tag tag-gulmohar">No downloadable PDF</span>
                     )}

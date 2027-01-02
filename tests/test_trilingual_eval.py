@@ -82,6 +82,8 @@ def test_trilingual_conversational_retrieval_accuracy():
             assert st["supreme_court_count"] >= 11000
             assert st["years_covered"] == "2012–2026"
             assert st["total_statute_sections"] >= 1800
+            assert st["newest_judgment_date"] == "04 Dec 2026"
+            assert st["last_synced_at"]
 
             cpa_res = client.post(
                 "/search/nyayasetu",
@@ -103,6 +105,15 @@ def test_trilingual_conversational_retrieval_accuracy():
             assert arnesh_res.status_code == 200
             arnesh_cases = [c for c in arnesh_res.json()["cases"] if "Arnesh Kumar" in c["case_title"]]
             assert arnesh_cases and len(arnesh_cases[0]["chronology"]) >= 4
+
+            recency_res = client.post(
+                "/search/nyayasetu",
+                headers={"Authorization": f"Bearer {tok}"},
+                json={"query": "latest 2026 Supreme Court ruling on arrest and bail", "top_k": 3},
+            )
+            assert recency_res.status_code == 200
+            assert "Archive Coverage Notice" in (recency_res.json().get("notice") or "")
+            assert "04 Dec 2026" in (recency_res.json().get("notice") or "")
 
 
 def test_gemini_20s_timeout_and_multimodel_fallback():

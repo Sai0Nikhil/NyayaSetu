@@ -104,6 +104,8 @@ export interface CorpusStatsResponse {
   gemini_configured: boolean;
   supreme_court_count?: number;
   high_court_count?: number;
+  newest_judgment_date?: string | null;
+  last_synced_at?: string | null;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
