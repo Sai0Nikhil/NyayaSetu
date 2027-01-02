@@ -432,6 +432,13 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         case_title=row["case_title"],
     )
     cites_cnt, cited_by_cnt, pr_score, cites_list, cited_by_list = _fetch_case_citations(row)
+    raw_pdf_url: str | None = None
+    raw_rel = _row_get(row, "raw_pdf_path")
+    if raw_rel:
+        raw_path = (DATA_DIR / str(raw_rel)).resolve()
+        if str(raw_path).startswith(str(DATA_DIR.resolve())) and raw_path.is_file():
+            raw_pdf_url = f"/api/cases/{cid}/download?format=pdf&raw=true"
+
     return CourtCaseDossier(
         case_id=cid,
         case_title=row["case_title"],
@@ -466,6 +473,7 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         source_label=row["source_label"],
         download_txt_url=f"/api/cases/{cid}/download?format=txt",
         download_pdf_url=f"/api/cases/{cid}/download?format=pdf",
+        download_raw_pdf_url=raw_pdf_url,
         relevance_score=round(float(score), 4) if score is not None else None,
     )
 

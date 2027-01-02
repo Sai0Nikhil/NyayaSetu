@@ -125,6 +125,7 @@ class CourtCaseDossier(BaseModel):
     source_label: str = "Supreme Court Judgment Corpus"
     download_txt_url: Optional[str] = None
     download_pdf_url: Optional[str] = None
+    download_raw_pdf_url: Optional[str] = None
     relevance_score: Optional[float] = None
 
 

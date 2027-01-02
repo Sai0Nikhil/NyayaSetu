@@ -879,6 +879,16 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                     ) : (
                       <span className="mono-tag tag-gulmohar">No downloadable PDF</span>
                     )}
+                    {c.download_raw_pdf_url && (
+                      <a
+                        className="btn-hud btn-ghost"
+                        href={c.download_raw_pdf_url}
+                        title="Untouched official Supreme Court PDF (digital signature intact)"
+                        download
+                      >
+                        <ShieldCheck size={15} /> Original Court PDF
+                      </a>
+                    )}
                     {c.download_txt_url && (
                       <a
                         className="btn-hud btn-ghost"
@@ -1238,6 +1248,16 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   {inspectorCase.download_pdf_url && (
                     <a className="btn-hud btn-marigold" href={inspectorCase.download_pdf_url} download>
                       <Download size={15} /> Download Enriched PDF
+                    </a>
+                  )}
+                  {inspectorCase.download_raw_pdf_url && (
+                    <a
+                      className="btn-hud btn-ghost"
+                      href={inspectorCase.download_raw_pdf_url}
+                      title="Untouched official Supreme Court PDF (digital signature intact)"
+                      download
+                    >
+                      <ShieldCheck size={15} /> Original Court PDF
                     </a>
                   )}
                   {inspectorCase.download_txt_url && (

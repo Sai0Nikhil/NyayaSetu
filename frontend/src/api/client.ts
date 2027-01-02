@@ -75,6 +75,7 @@ export interface CourtCaseDossier {
   source_label: string;
   download_txt_url: string | null;
   download_pdf_url: string | null;
+  download_raw_pdf_url?: string | null;
   relevance_score: number | null;
 }
 

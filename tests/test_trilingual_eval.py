@@ -194,6 +194,10 @@ def test_citation_graph_and_enriched_pdf_downloads():
         conn.close()
         if row_2026:
             cid_2026 = row_2026[0]
+            assert arnesh.get("download_raw_pdf_url") is None
+            meta_2026 = client.get(f"/cases/{cid_2026}")
+            assert meta_2026.status_code == 200
+            assert meta_2026.json().get("download_raw_pdf_url") == f"/api/cases/{cid_2026}/download?format=pdf&raw=true"
             enriched_2026 = client.get(f"/cases/{cid_2026}/download", params={"format": "pdf"})
             raw_2026 = client.get(f"/cases/{cid_2026}/download", params={"format": "pdf", "raw": "true"})
             assert enriched_2026.status_code == 200 and raw_2026.status_code == 200
