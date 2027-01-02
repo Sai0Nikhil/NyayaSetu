@@ -206,6 +206,92 @@ def extract_state_submission(raw_text: str) -> Optional[str]:
     return snippet
 
 
+_INSC_RE = re.compile(r"\b((?:19|20)\d{2})\s*[\]\)]?\s*(INSC)\s*[\[\(]?\s*(\d{1,5})\b", re.I)
+_VERBATIM_ORDER_RE = re.compile(
+    r"((?:In view of the (?:foregoing|above)[^.]{15,360}\.|"
+    r"For the (?:reasons|aforesaid)[^.]{15,360}\.|"
+    r"We are of the (?:considered\s+)?(?:view|opinion)\s+that[^.]{20,360}\.|"
+    r"The (?:appeal|appeals|writ petition|petition|special leave petition)\s+(?:is|are)\s+(?:accordingly\s+)?(?:allowed|dismissed|disposed\s+of)[^.]{0,280}\.|"
+    r"HELD\s*:\s*[^.]{25,380}\.))",
+    re.I,
+)
+_CITED_CASE_RE = re.compile(
+    r"\b([A-Z][A-Za-z.&'\- ]{2,42}\s+(?:v\.|vs\.?|versus)\s+[A-Z][A-Za-z.&'\- ]{2,42})(?=\s*(?:\(|\[|,|\d{4}|;|$))",
+)
+_PAGE_MARKER_RE = re.compile(r"\[Page\s+(\d+)\]", re.I)
+
+
+def extract_legalstreet_ratio_fields(
+    raw_text: str,
+    holdings: str = "",
+    file_number: Optional[str] = None,
+    judgment_year: Optional[int] = None,
+    case_title: str = "",
+) -> dict[str, Any]:
+    """Extract LegalStreet-style neutral citation, verbatim court order + page pinpoint, and cited authorities."""
+    blob_head = f"{file_number or ''} {(raw_text or '')[:3000]} {holdings or ''}"
+    insc_m = _INSC_RE.search(blob_head)
+    neutral_citation = f"{insc_m.group(1)} INSC {insc_m.group(3)}" if insc_m else None
+
+    raw = raw_text or ""
+    # Search tail + holdings first for operative order ("What the Court Ordered")
+    search_zone = raw[-9000:] if len(raw) > 9000 else raw
+    zone_offset = max(0, len(raw) - len(search_zone))
+    vm = _VERBATIM_ORDER_RE.search(_clean_ocr(search_zone))
+    page_label: Optional[str] = None
+    verbatim_order: Optional[str] = None
+
+    if vm:
+        verbatim_order = vm.group(1).strip()
+        # Locate raw offset to detect exact [Page N] marker if stored, else estimate from char offset
+        snippet_key = verbatim_order[:36]
+        raw_pos = raw.find(snippet_key)
+        if raw_pos < 0:
+            raw_pos = zone_offset + int(len(search_zone) * 0.65)
+        markers = list(_PAGE_MARKER_RE.finditer(raw[: raw_pos + 120]))
+        if markers:
+            page_label = f"Judgment, Page {markers[-1].group(1)}"
+        else:
+            est_pg = max(1, (raw_pos // 2600) + 1)
+            page_label = f"Judgment, Page ~{est_pg}"
+    elif holdings:
+        clean_h = _clean_ocr(holdings)
+        hm = _VERBATIM_ORDER_RE.search(clean_h)
+        if hm:
+            verbatim_order = hm.group(1).strip()
+            page_label = "Judgment, Ratio Summary"
+        elif len(clean_h) > 40:
+            verbatim_order = clean_h[:320].rsplit(" ", 1)[0].strip() + ("..." if len(clean_h) > 320 else "")
+            page_label = "Judgment, Page 1"
+
+    if verbatim_order and len(verbatim_order) > 380:
+        verbatim_order = verbatim_order[:377].rsplit(" ", 1)[0] + "..."
+
+    title_low = (case_title or "").lower()[:24]
+    authorities: list[str] = []
+    seen_auth: set[str] = set()
+    for m in _CITED_CASE_RE.finditer(_clean_ocr(raw[:24000])):
+        cand = re.sub(r"\s+", " ", m.group(1)).strip(" .,;:")
+        cand_low = cand.lower()
+        if len(cand) < 10 or len(cand) > 85:
+            continue
+        if title_low and title_low[:12] in cand_low:
+            continue
+        if cand_low in seen_auth:
+            continue
+        seen_auth.add(cand_low)
+        authorities.append(cand)
+        if len(authorities) >= 6:
+            break
+
+    return {
+        "neutral_citation": neutral_citation,
+        "verbatim_order": verbatim_order,
+        "verbatim_order_page": page_label,
+        "authorities_cited": authorities,
+    }
+
+
 def _short_words(text: str, max_words: int = 6) -> str:
     words = [w for w in re.split(r"\s+", text.strip()) if w]
     return " ".join(words[:max_words])

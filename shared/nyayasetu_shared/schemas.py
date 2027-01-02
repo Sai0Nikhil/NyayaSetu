@@ -102,6 +102,10 @@ class CourtCaseDossier(BaseModel):
     forwardings: Optional[str] = None
     state_submission: Optional[str] = None
     matter_id: Optional[str] = None
+    neutral_citation: Optional[str] = None
+    verbatim_order: Optional[str] = None
+    verbatim_order_page: Optional[str] = None
+    authorities_cited: list[str] = Field(default_factory=list)
     sections_cited: list[str] = Field(default_factory=list)
     holdings: str
     chronology: list[ChronologyStep] = Field(default_factory=list)
@@ -126,6 +130,7 @@ class CaseSearchResponse(BaseModel):
     asr_provider: Optional[str] = None
     detected_language: Optional[str] = None
     translated_query: Optional[str] = None
+    fallback_trace: list[str] = Field(default_factory=list)
 
 
 class CorpusStatsResponse(BaseModel):

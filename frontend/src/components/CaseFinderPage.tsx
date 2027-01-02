@@ -2,12 +2,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BookOpen,
   Calendar,
+  Check,
+  Copy,
   Cpu,
   Download,
   FileText,
   Gavel,
   Mic,
   Search,
+  ShieldCheck,
   Sparkles,
   Square,
   Upload,
@@ -23,8 +26,8 @@ interface Props {
 
 const EXAMPLE_PROBLEMS = [
   'Police arrested a person without notice in a Section 498A IPC / Section 85 BNS matrimonial dispute.',
-  'Landlord and tenant dispute over lease agreement and eviction.',
-  'Municipal property tax deduction claim under Income Tax Act.',
+  'Builder delayed flat handover for 3 years refund and compensation under Consumer Protection Act.',
+  'Police caught me without driving license and asked Rs 2000 cash on spot without challan receipt.',
   'Government ordered prolonged internet shutdown violating freedom of speech Article 19(1)(a).',
   'Right to privacy fundamental right violation under Article 21.',
 ];
@@ -41,6 +44,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [recording, setRecording] = useState(false);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [ttsStatus, setTtsStatus] = useState<string | null>(null);
+  const [copiedCiteId, setCopiedCiteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
@@ -285,7 +289,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             ))}
           </div>
 
-          {engine === 'nyayasetu' && (
+          {engine === 'nyayasetu' && (stats?.high_court_count ?? 0) > 0 && (
             <div className="jurisdiction-bar" role="group" aria-label="Court and State Jurisdiction Filter">
               <span className="tts-lang-label">Jurisdiction:</span>
               {(
@@ -340,6 +344,13 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 onChange={(e) => setGeminiKey(e.target.value)}
                 placeholder="AIza..."
               />
+              <div className="key-security-note">
+                <ShieldCheck size={14} />
+                <span>
+                  Zero Key Storage: Your Gemini key stays strictly in browser RAM for this session — never saved to disk,{' '}
+                  <code>.env</code>, MongoDB, or Antigravity. 20s timeout + automatic model fallback enabled.
+                </span>
+              </div>
             </div>
           )}
 
@@ -448,14 +459,39 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 ? 'Listening... click Stop & Search to transcribe with SraVaani Multilingual AI.'
                 : voiceStatus ||
                   (engine === 'nyayasetu'
-                    ? `Speak or type in తెలుగు, हिन्दी, or English — SraVaani GPU + ${stats ? stats.total_judgments.toLocaleString() : '17,000+'} SC & HC Files`
-                    : 'Gemini parametric comparison')}
+                    ? `Speak or type in తెలుగు, हिन्दी, or English — SraVaani GPU + ${stats ? stats.total_judgments.toLocaleString() : '12,000+'} ${(stats?.high_court_count ?? 0) > 0 ? 'SC & HC' : 'Supreme Court'} Files`
+                    : 'Gemini cloud comparison (20s timeout + multi-model fallback)')}
             </span>
           </div>
         </form>
       </div>
 
-      {error && <div className="verification-thread unverified">{error}</div>}
+      {error && (
+        <div className="verification-thread unverified" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <span>{error}</span>
+          {engine === 'gemini' && (
+            <button
+              type="button"
+              className="btn-hud btn-neem btn-read-aloud"
+              onClick={async () => {
+                setEngine('nyayasetu');
+                setError(null);
+                setLoading(true);
+                try {
+                  const res = await api.searchNyayaSetu(query, 6, voiceLang, courtFilter, stateFilter);
+                  setResult(res);
+                } catch (err) {
+                  setError(err instanceof Error ? err.message : 'Local fallback failed');
+                } finally {
+                  setLoading(false);
+                }
+              }}
+            >
+              <Cpu size={14} /> Fallback to NyayaSetu Local AI
+            </button>
+          )}
+        </div>
+      )}
       {ttsStatus && (
         <div className="verification-thread verified" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
           <span>{ttsStatus}</span>
@@ -626,7 +662,22 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               <article key={c.case_id} className="hud-card dossier-card">
                 <div className="dossier-header">
                   <div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6, alignItems: 'center' }}>
+                      {c.neutral_citation && (
+                        <button
+                          type="button"
+                          className="cite-copy-pill"
+                          title="Copy Supreme Court Neutral Citation"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(c.neutral_citation || '');
+                            setCopiedCiteId(c.case_id);
+                            setTimeout(() => setCopiedCiteId((cur) => (cur === c.case_id ? null : cur)), 1800);
+                          }}
+                        >
+                          {copiedCiteId === c.case_id ? <Check size={12} /> : <Copy size={12} />}
+                          {copiedCiteId === c.case_id ? `Copied ${c.neutral_citation}` : c.neutral_citation}
+                        </button>
+                      )}
                       {c.file_number && <span className="mono-tag tag-cyan">{c.file_number}</span>}
                       <span className="mono-tag tag-marigold">{c.court}</span>
                       {c.binding_scope && (
@@ -739,10 +790,37 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   </div>
                 )}
 
+                {c.verbatim_order && (
+                  <div className="verbatim-order-box">
+                    <div className="verbatim-order-head">
+                      <span className="verbatim-kicker">What the Court Ordered (Verbatim)</span>
+                      {c.verbatim_order_page && (
+                        <span className="pinpoint-page-badge">{c.verbatim_order_page}</span>
+                      )}
+                    </div>
+                    <p className="verbatim-order-quote">&ldquo;{c.verbatim_order}&rdquo;</p>
+                  </div>
+                )}
+
                 <div className="paper-card" style={{ marginTop: 12 }}>
                   <strong>Court Holdings &amp; Ratio:</strong>
                   <p style={{ margin: '6px 0 0' }}>{c.holdings}</p>
                 </div>
+
+                {c.authorities_cited && c.authorities_cited.length > 0 && (
+                  <div className="authorities-row">
+                    <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
+                      Authorities Built On ({c.authorities_cited.length})
+                    </span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {c.authorities_cited.map((auth) => (
+                        <span key={auth} className="mono-tag tag-cyan">
+                          {auth}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {c.sections_cited.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>

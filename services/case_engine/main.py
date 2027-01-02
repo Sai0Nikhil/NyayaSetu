@@ -34,7 +34,11 @@ from nyayasetu_shared.schemas import (
     StatuteMatch,
 )
 from services.case_engine.issue_router import ISSUE_CATALOG, LegalIssueSpec, route_legal_issues
-from services.case_engine.parser import build_chronology_steps, extract_state_submission
+from services.case_engine.parser import (
+    build_chronology_steps,
+    extract_legalstreet_ratio_fields,
+    extract_state_submission,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA_DIR = Path(os.getenv("CASES_DATA_DIR", str(ROOT / "data" / "cases")))
@@ -344,6 +348,13 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         state=state,
         linked_proceedings=linked_procs,
     )
+    ratio_fields = extract_legalstreet_ratio_fields(
+        raw_text=str(_row_get(row, "full_text") or ""),
+        holdings=clean_holdings,
+        file_number=row["file_number"],
+        judgment_year=row["judgment_year"],
+        case_title=row["case_title"],
+    )
     return CourtCaseDossier(
         case_id=cid,
         case_title=row["case_title"],
@@ -363,6 +374,10 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         forwardings=row["forwardings"],
         state_submission=state_sub,
         matter_id=matter_id,
+        neutral_citation=ratio_fields["neutral_citation"],
+        verbatim_order=ratio_fields["verbatim_order"],
+        verbatim_order_page=ratio_fields["verbatim_order_page"],
+        authorities_cited=ratio_fields["authorities_cited"],
         sections_cited=secs,
         holdings=clean_holdings,
         chronology=[ChronologyStep(**step) for step in raw_chronology],
@@ -467,8 +482,9 @@ def _synthesize_grounded_analysis(
         scope_tag = top_c.binding_scope or ("Binding Pan-India (Article 141)" if top_c.court_level == "supreme_court" else "High Court Precedent")
         ref_tag = f" [{top_c.file_number}]" if top_c.file_number else ""
         ratio = _first_sentences(top_c.holdings, 250)
+        corpus_lbl = "Supreme Court judgments" if store.high_court_count == 0 else "SC+HC judgments"
         parts.append(
-            f"Lead Precedent ({len(dossiers)} dossiers from {total_judgments:,} SC+HC judgments, {years_covered}): "
+            f"Lead Precedent ({len(dossiers)} dossiers from {total_judgments:,} {corpus_lbl}, {years_covered}): "
             f"{top_c.case_title}{ref_tag} ({scope_tag}) — {ratio}"
         )
         if top_c.state_submission:
@@ -678,12 +694,23 @@ def search_local_nyayasetu(
 
 
 def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResponse:
-    t0 = time.perf_counter()
+    from concurrent.futures import ThreadPoolExecutor, TimeoutError as FuturesTimeout
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
-    model_name = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
+    t0 = time.perf_counter()
+    per_model_timeout_sec = float(os.getenv("GEMINI_TIMEOUT_SECONDS", "20"))
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=int(per_model_timeout_sec * 1000)),
+    )
+
+    env_model = os.getenv("GEMINI_MODEL", "").strip()
+    candidates: list[str] = []
+    for m in (env_model, "gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash", "gemini-2.0-flash"):
+        if m and m not in candidates:
+            candidates.append(m)
+
     prompt = (
         "You are an Indian legal AI assistant. For the user's legal problem below, return STRICT JSON "
         "matching this exact shape:\n"
@@ -713,19 +740,85 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
         "If exact file numbers, judges, or lawyer names are uncertain, set them to null rather than guessing.\n\n"
         f"USER PROBLEM:\n{query}\nReturn up to {min(top_k, 5)} landmark cases."
     )
-    resp = client.models.generate_content(
-        model=model_name,
-        contents=prompt,
-        config=types.GenerateContentConfig(
-            response_mime_type="application/json",
-            temperature=0.2,
-        ),
-    )
-    raw = (resp.text or "").strip()
-    try:
-        parsed = json.loads(raw)
-    except ValueError as exc:
-        raise HTTPException(status_code=502, detail=f"Gemini returned invalid JSON: {exc}") from exc
+
+    def _call_one(model_id: str) -> str:
+        resp = client.models.generate_content(
+            model=model_id,
+            contents=prompt,
+            config=types.GenerateContentConfig(
+                response_mime_type="application/json",
+                temperature=0.2,
+            ),
+        )
+        return (resp.text or "").strip()
+
+    def _run_with_timeout(model_id: str) -> tuple[str | None, str | None, int]:
+        m_t0 = time.perf_counter()
+        ex = ThreadPoolExecutor(max_workers=1)
+        fut = ex.submit(_call_one, model_id)
+        try:
+            txt = fut.result(timeout=per_model_timeout_sec)
+            return txt, None, int((time.perf_counter() - m_t0) * 1000)
+        except FuturesTimeout:
+            return None, f"Timed out after {int(per_model_timeout_sec)}s", int((time.perf_counter() - m_t0) * 1000)
+        except Exception as exc:
+            err_msg = re.sub(r"AIza[0-9A-Za-z\-_]+", "[REDACTED_KEY]", str(exc)).strip()
+            return None, err_msg[:220], int((time.perf_counter() - m_t0) * 1000)
+        finally:
+            ex.shutdown(wait=False, cancel_futures=True)
+
+    fallback_trace: list[str] = []
+    chosen_model: str | None = None
+    parsed: dict[str, Any] | None = None
+    tried: set[str] = set()
+
+    def _try_candidate(model_id: str) -> bool:
+        nonlocal chosen_model, parsed
+        if model_id in tried:
+            return False
+        tried.add(model_id)
+        raw, err, ms = _run_with_timeout(model_id)
+        if err:
+            fallback_trace.append(f"{model_id}: FAILED ({ms}ms) -> {err}")
+            return False
+        try:
+            data = json.loads(raw or "")
+            if not isinstance(data, dict):
+                raise ValueError("JSON root must be an object")
+            parsed = data
+            chosen_model = model_id
+            fallback_trace.append(f"{model_id}: OK ({ms}ms)")
+            return True
+        except ValueError as exc:
+            fallback_trace.append(f"{model_id}: INVALID JSON ({ms}ms) -> {exc}")
+            return False
+
+    succeeded = False
+    for cand in candidates:
+        if _try_candidate(cand):
+            succeeded = True
+            break
+
+    # Dynamic discovery if all preferred aliases returned 404/timeout
+    if not succeeded:
+        try:
+            for mod in client.models.list():
+                name = str(getattr(mod, "name", "") or "").replace("models/", "")
+                actions = getattr(mod, "supported_actions", None) or []
+                if name and ("flash" in name or "pro" in name) and (not actions or "generateContent" in actions):
+                    if _try_candidate(name):
+                        succeeded = True
+                        break
+                    if len(tried) >= 7:
+                        break
+        except Exception as exc:
+            fallback_trace.append(f"models.list(): {str(exc)[:140]}")
+
+    if not succeeded or parsed is None or chosen_model is None:
+        raise HTTPException(
+            status_code=502,
+            detail="All Gemini cloud models timed out (20s) or failed. Traceback: " + " | ".join(fallback_trace),
+        )
 
     cases_out: list[CourtCaseDossier] = []
     for i, item in enumerate(parsed.get("cases") or []):
@@ -752,6 +845,11 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
             )
         )
 
+    failover_note = (
+        f" · Fallback trace ({len(fallback_trace)} step(s)): {' -> '.join(fallback_trace)}"
+        if len(fallback_trace) > 1
+        else ""
+    )
     return CaseSearchResponse(
         engine="gemini",
         query=query,
@@ -762,7 +860,11 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
         total_sources_searched=0,
         downloadable_papers_count=0,
         latency_ms=int((time.perf_counter() - t0) * 1000),
-        notice=f"Generated by Google {model_name}. Cloud answers do not attach verifiable downloadable court judgment files — switch to NyayaSetu Local AI to download verified Supreme Court PDFs.",
+        notice=(
+            f"Generated by Google {chosen_model} (parametric JSON, key never stored). "
+            "Switch to NyayaSetu Local AI for verified Supreme Court PDFs." + failover_note
+        ),
+        fallback_trace=fallback_trace,
     )
 
 
@@ -1030,6 +1132,16 @@ async def download_case(
             media_type="text/plain; charset=utf-8",
             headers={"Content-Disposition": f'attachment; filename="{safe_name}.txt"'},
         )
+
+    raw_rel = _row_get(row, "raw_pdf_path")
+    if raw_rel:
+        raw_path = (DATA_DIR / str(raw_rel)).resolve()
+        if str(raw_path).startswith(str(DATA_DIR.resolve())) and raw_path.is_file():
+            return Response(
+                content=raw_path.read_bytes(),
+                media_type="application/pdf",
+                headers={"Content-Disposition": f'attachment; filename="{safe_name}.pdf"'},
+            )
 
     pdf_bytes = _build_pdf_bytes(row)
     return Response(

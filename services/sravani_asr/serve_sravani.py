@@ -63,6 +63,7 @@ translate_legal_text = _indic_bridge.translate_legal_text
 
 logger = logging.getLogger("nyayasetu.sravani_server")
 
+V4_MODEL = ROOT / "models" / "sravani_sc15y_v4" / "SraVaani-Legal-IN-v4.nemo"
 DEFAULT_MODEL = ROOT / "models" / "sravani_trilingual_v3" / "SraVaani-Legal-IN-v3.nemo"
 FALLBACK_V2 = ROOT / "models" / "sravani_trilingual" / "SraVaani-Legal-IN-v2.nemo"
 FALLBACK_V1 = ROOT / "models" / "sravani_legal" / "SraVaani-Legal-IN.nemo"
@@ -90,11 +91,11 @@ def _resolve_checkpoint() -> Path:
     env_p = os.getenv("SRAVANI_MODEL_PATH", "").strip()
     if env_p and Path(env_p).exists():
         return Path(env_p)
-    for cand in (DEFAULT_MODEL, FALLBACK_V2, FALLBACK_V1, FALLBACK_BASE):
+    for cand in (V4_MODEL, DEFAULT_MODEL, FALLBACK_V2, FALLBACK_V1, FALLBACK_BASE):
         if cand.exists():
             return cand
     raise FileNotFoundError(
-        f"No SraVaani .nemo checkpoint found (checked SRAVANI_MODEL_PATH, {DEFAULT_MODEL}, {FALLBACK_V2}, {FALLBACK_V1}, {FALLBACK_BASE})."
+        f"No SraVaani .nemo checkpoint found (checked SRAVANI_MODEL_PATH, {V4_MODEL}, {DEFAULT_MODEL}, {FALLBACK_V2}, {FALLBACK_V1}, {FALLBACK_BASE})."
     )
 
 
@@ -120,13 +121,17 @@ def _load_model():
         dec_cfg = {"strategy": "greedy_batch", "greedy": {}}
     model.change_decoding_strategy(OmegaConf.create(dec_cfg), decoder_type=decoder_type)
 
-    # Warm up CUDA graph so very first live microphone query responds in ~90ms
+    # Warm up CUDA graph so live microphone queries respond quickly; auto-fallback to CPU if NVML/cuDNN errors
     with tempfile.NamedTemporaryFile(suffix=".wav", delete=True) as tmp_wav:
         sf.write(tmp_wav.name, np.zeros(8000, dtype=np.float32), 16000)
         try:
             model.transcribe([tmp_wav.name], batch_size=1, verbose=False)
-        except Exception:
-            pass
+        except Exception as exc:
+            if _device == "cuda":
+                logger.warning("CUDA transcribe warmup failed (%s); falling back to CPU.", exc)
+                model = model.to("cpu")
+                _device = "cpu"
+                model.transcribe([tmp_wav.name], batch_size=1, verbose=False)
 
     _asr_model = model
     _active_ckpt = str(ckpt)
@@ -143,7 +148,15 @@ def _load_mms_telugu():
 
     dev = "cuda" if torch.cuda.is_available() else "cpu"
     _mms_tel_tok = AutoTokenizer.from_pretrained("facebook/mms-tts-tel", local_files_only=True)
-    _mms_tel_model = VitsModel.from_pretrained("facebook/mms-tts-tel", local_files_only=True).to(dev)
+    _mms_tel_model = VitsModel.from_pretrained("facebook/mms-tts-tel", local_files_only=True)
+    if dev == "cuda":
+        try:
+            _mms_tel_model = _mms_tel_model.to("cuda")
+            test_inp = _mms_tel_tok("నమస్కారం", return_tensors="pt").to("cuda")
+            with torch.no_grad():
+                _ = _mms_tel_model(**test_inp).waveform
+        except Exception:
+            _mms_tel_model = _mms_tel_model.to("cpu")
     _mms_tel_model.eval()
     return _mms_tel_tok, _mms_tel_model
 

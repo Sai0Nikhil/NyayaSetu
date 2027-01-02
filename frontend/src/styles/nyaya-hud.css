@@ -1519,3 +1519,88 @@ code {
   line-height: 1.5;
 }
 
+.cite-copy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid #16352f;
+  background: #f6f1e3;
+  color: #16352f;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.cite-copy-pill:hover {
+  background: #16352f;
+  color: #f8f5eb;
+}
+
+.verbatim-order-box {
+  margin-top: 12px;
+  padding: 13px 15px;
+  border-radius: 12px;
+  border: 1px solid #d8d3c4;
+  border-left: 4px solid #16352f;
+  background: #fffbf5;
+}
+
+.verbatim-order-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.verbatim-kicker {
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #16352f;
+}
+
+.pinpoint-page-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e9f2ee;
+  color: #16352f;
+  border: 1px solid #c3d9cf;
+}
+
+.verbatim-order-quote {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 0.96rem;
+  line-height: 1.55;
+  color: #1b2a4a;
+}
+
+.authorities-row {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f8f6ef;
+  border: 1px dashed #d3d6ca;
+}
+
+.key-security-note {
+  margin-top: 6px;
+  font-size: 0.78rem;
+  color: #1e7d5b;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+

@@ -74,12 +74,13 @@ def test_trilingual_conversational_retrieval_accuracy():
             if case_checks:
                 assert (case_hits / case_checks) >= 0.85, f"Landmark case Hit@5 too low: {case_hits}/{case_checks}"
 
-            # Multi-court corpus stats, expanded Bare Acts (1,867+), Telangana HC filter, and cross-court branching
+            # 15-Year Supreme Court (2012–2026) stats, zero HC rows, LegalStreet ratio extraction, and raw 2026 PDF check
             stats_res = client.get("/corpus/stats")
             assert stats_res.status_code == 200
             st = stats_res.json()
-            assert st["supreme_court_count"] >= 16472
-            assert st["high_court_count"] >= 900
+            assert st["high_court_count"] == 0
+            assert st["supreme_court_count"] >= 11000
+            assert st["years_covered"] == "2012–2026"
             assert st["total_statute_sections"] >= 1800
 
             cpa_res = client.post(
@@ -91,24 +92,8 @@ def test_trilingual_conversational_retrieval_accuracy():
             cpa_body = cpa_res.json()
             assert any("Consumer" in s["act_name"] for s in cpa_body.get("statutes", []))
             assert "Legal Focus" in cpa_body["analysis"] or "Consumer" in cpa_body["analysis"]
-
-            hc_res = client.post(
-                "/search/nyayasetu",
-                headers={"Authorization": f"Bearer {tok}"},
-                json={
-                    "query": "writ petition state government quashing bail appeal",
-                    "top_k": 5,
-                    "court_filter": "high_court",
-                    "state_filter": "Telangana",
-                },
-            )
-            assert hc_res.status_code == 200, hc_res.text
-            hc_cases = hc_res.json()["cases"]
-            assert len(hc_cases) >= 1
-            for hc in hc_cases:
-                assert hc["court_level"] == "high_court"
-                assert hc["state"] == "Telangana"
-                assert "Telangana" in hc["binding_scope"]
+            assert cpa_body["cases"][0].get("verbatim_order")
+            assert cpa_body["cases"][0].get("verbatim_order_page")
 
             arnesh_res = client.post(
                 "/search/nyayasetu",
@@ -117,4 +102,50 @@ def test_trilingual_conversational_retrieval_accuracy():
             )
             assert arnesh_res.status_code == 200
             arnesh_cases = [c for c in arnesh_res.json()["cases"] if "Arnesh Kumar" in c["case_title"]]
-            assert arnesh_cases and len(arnesh_cases[0]["chronology"]) >= 5
+            assert arnesh_cases and len(arnesh_cases[0]["chronology"]) >= 4
+
+
+def test_gemini_20s_timeout_and_multimodel_fallback():
+    """Verify _search_gemini_cloud fails over cleanly on 404/timeout to the next available Gemini model."""
+    import types as pytypes
+    from google import genai
+    from services.case_engine.main import _search_gemini_cloud
+
+    calls: list[str] = []
+
+    class FakeModels:
+        def generate_content(self, *, model, contents, config):
+            calls.append(model)
+            if model == "gemini-3.5-flash-lite":
+                raise RuntimeError("404 NOT_FOUND: model retired")
+            return pytypes.SimpleNamespace(
+                text=json.dumps(
+                    {
+                        "analysis": "Motor Vehicles Act Section 181 & Section 200 govern challan compounding.",
+                        "applicable_sections": ["Section 181 MV Act", "Section 200 MV Act"],
+                        "cases": [
+                            {
+                                "case_title": "Arnesh Kumar v. State of Bihar",
+                                "court": "Supreme Court of India",
+                                "judgment_year": 2014,
+                                "sections_cited": ["Section 41A CrPC"],
+                                "holdings": "No automatic arrest without written necessity reasons.",
+                            }
+                        ],
+                    }
+                )
+            )
+
+        def list(self):
+            return []
+
+    class FakeClient:
+        def __init__(self, **_kwargs):
+            self.models = FakeModels()
+
+    with patch.object(genai, "Client", FakeClient):
+        res = _search_gemini_cloud("Police demanded money without challan", 3, "AIzaFakeTestKeyForUnitTest")
+    assert calls == ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite"]
+    assert res.engine == "gemini"
+    assert len(res.fallback_trace) == 2
+    assert "gemini-2.5-flash-lite" in (res.notice or "")

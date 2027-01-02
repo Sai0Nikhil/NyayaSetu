@@ -52,6 +52,10 @@ export interface CourtCaseDossier {
   forwardings: string | null;
   state_submission?: string | null;
   matter_id?: string | null;
+  neutral_citation?: string | null;
+  verbatim_order?: string | null;
+  verbatim_order_page?: string | null;
+  authorities_cited?: string[];
   sections_cited: string[];
   holdings: string;
   chronology?: ChronologyStep[];
@@ -76,6 +80,7 @@ export interface CaseSearchResponse {
   asr_provider?: string | null;
   detected_language?: string | null;
   translated_query?: string | null;
+  fallback_trace?: string[];
 }
 
 export interface CorpusStatsResponse {
