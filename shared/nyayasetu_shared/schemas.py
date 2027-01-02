@@ -123,7 +123,6 @@ class CourtCaseDossier(BaseModel):
     holdings: str
     chronology: list[ChronologyStep] = Field(default_factory=list)
     source_label: str = "Supreme Court Judgment Corpus"
-    citation_verified: bool = True
     download_txt_url: Optional[str] = None
     download_pdf_url: Optional[str] = None
     relevance_score: Optional[float] = None
@@ -133,15 +132,6 @@ class CaseSearchResponse(BaseModel):
     engine: Literal["nyayasetu", "gemini"]
     query: str
     analysis: str
-    needs_clarification: bool = False
-    clarification_prompts: list[str] = Field(default_factory=list)
-    guide_what_it_looks_like: Optional[str] = None
-    guide_what_to_do_now: list[str] = Field(default_factory=list)
-    guide_what_law_says: Optional[str] = None
-    guide_when_to_get_lawyer: Optional[str] = None
-    urgent_helpline: Optional[str] = None
-    read_aloud_plain_text: Optional[str] = None
-    coverage_disclaimer: Optional[str] = None
     applicable_sections: list[str] = Field(default_factory=list)
     statutes: list[StatuteMatch] = Field(default_factory=list)
     cases: list[CourtCaseDossier] = Field(default_factory=list)
@@ -164,5 +154,3 @@ class CorpusStatsResponse(BaseModel):
     gemini_configured: bool
     supreme_court_count: int = 0
     high_court_count: int = 0
-    newest_judgment_date: Optional[str] = None
-    last_synced_at: Optional[str] = None

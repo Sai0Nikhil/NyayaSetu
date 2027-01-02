@@ -14,11 +14,9 @@
      ```bash
      .venv/bin/python services/case_engine/rebuild_sc_15y.py
      ```
-   - Incremental daily S3 delta sync (`flock`-guarded, updates embeddings + citation graph + reloads workers only after validation):
+   - Incremental delta sync for new SC judgments:
      ```bash
-     ./scripts/run_daily_s3_sync.sh
-     # Or manual check:
-     .venv/bin/python services/case_engine/sync_s3_sc.py --start-year 2026 --end-year 2027 --incremental
+     .venv/bin/python services/case_engine/sync_s3_sc.py --start-year 2026 --end-year 2026 --incremental
      ```
 2. **Optional Cloud Comparison Key (`Gemini` mode):**
    - Paste your Gemini API key directly in the UI (**Zero Key Storage**: stays strictly in browser RAM for the active tab — never saved to disk, `.env`, MongoDB, or Antigravity), or optionally set `GEMINI_API_KEY` in `.env` (`cp .env.example .env`).
@@ -44,7 +42,6 @@
 
 1. **Public Auth (`services/auth_service`):** Open Sign Up (`POST /api/auth/signup`), Log In (`POST /api/auth/login`), refresh token rotation, and Argon2id + HS256 JWT protection across search and voice APIs.
 2. **15-Year Supreme Court Issue-Routed Hybrid Case Engine (`services/case_engine`):**
-   - **Careful Legal Guide Persona & Zero-Token Clarity Gate ([`guide.py`](services/case_engine/guide.py)):** Blocks vague 1–2 word fragments (e.g. `"artificial intelligence"`) *before* calling Google Gemini or dumping random dossiers, responds with clickable clarification prompts, formats answers in a calm 4-part guide (*What this looks like*, *What you can do now*, *What the law says*, *When to get a lawyer* + **NALSA 15100 / 112 / 1930**), and keeps raw statutes/cases collapsed under **View Legal Details** for clean reading.
    - **Legal Issue Classifier & Query Structurer ([`issue_router.py`](services/case_engine/issue_router.py)):** Maps conversational stories across English, Telugu, and Hindi into 17 structured Indian legal domains (including bribery/extortion vs. traffic challan separation, 498A/85 BNS arrest without notice, Consumer Protection 2019 builder delays, Arbitration, Contract breach, and FIR refusal).
    - **Statutes-First + Dual Vector Hybrid RRF + Legal PageRank ([`main.py`](services/case_engine/main.py), [`build_citation_graph.py`](services/case_engine/build_citation_graph.py)):** Searches `1,867` Bare Act sections (`statutes_fts` + `statute_embeddings.npy`) and `11,604` SC rulings using document `sc_embeddings.npy` + `holding_embeddings.npy` + SQLite FTS5 RRF + damped Legal PageRank across **3,638** directed `Cites` / `Cited By` edges.
    - **LegalStreet-Inspired Verbatim Ratio & Hyperlinked Inspector ([`parser.py`](services/case_engine/parser.py)):** Extracts copyable Neutral Citations (`YYYY INSC NNN`), **What the Court Ordered (Verbatim)** + **Judgment Page pinpoint** badges, interactive **Cites / Cited By** case links (`GET /api/cases/{case_id}`), and clickable Bare Act provision pills (`GET /api/statutes/lookup`).

@@ -73,7 +73,6 @@ export interface CourtCaseDossier {
   holdings: string;
   chronology?: ChronologyStep[];
   source_label: string;
-  citation_verified?: boolean;
   download_txt_url: string | null;
   download_pdf_url: string | null;
   relevance_score: number | null;
@@ -83,15 +82,6 @@ export interface CaseSearchResponse {
   engine: 'nyayasetu' | 'gemini';
   query: string;
   analysis: string;
-  needs_clarification?: boolean;
-  clarification_prompts?: string[];
-  guide_what_it_looks_like?: string | null;
-  guide_what_to_do_now?: string[];
-  guide_what_law_says?: string | null;
-  guide_when_to_get_lawyer?: string | null;
-  urgent_helpline?: string | null;
-  read_aloud_plain_text?: string | null;
-  coverage_disclaimer?: string | null;
   applicable_sections: string[];
   statutes: StatuteMatch[];
   cases: CourtCaseDossier[];
@@ -114,8 +104,6 @@ export interface CorpusStatsResponse {
   gemini_configured: boolean;
   supreme_court_count?: number;
   high_court_count?: number;
-  newest_judgment_date?: string | null;
-  last_synced_at?: string | null;
 }
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';

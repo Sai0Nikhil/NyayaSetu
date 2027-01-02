@@ -39,7 +39,6 @@ from nyayasetu_shared.schemas import (
     CourtCaseDossier,
     StatuteMatch,
 )
-from services.case_engine.guide import assess_query_clarity, build_careful_legal_guide
 from services.case_engine.issue_router import ISSUE_CATALOG, LegalIssueSpec, route_legal_issues
 from services.case_engine.parser import (
     build_chronology_steps,
@@ -89,12 +88,8 @@ class CaseStore:
         self.high_court_count: int = 0
         self.total_statutes: int = 0
         self.years_covered: str = "1948–2026"
-        self.newest_judgment_date: str | None = None
-        self.last_synced_at: str | None = None
 
     def load(self) -> None:
-        from datetime import datetime
-
         if not SQLITE_PATH.exists():
             raise RuntimeError(f"Case index not found at {SQLITE_PATH}. Run build_case_index.py first.")
         self.conn = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
@@ -104,37 +99,6 @@ class CaseStore:
         self.total_judgments = int(cnt or 0)
         if y_min and y_max:
             self.years_covered = f"{y_min}–{y_max}"
-
-        newest_dt = None
-        if y_max:
-            t_rows = self.conn.execute(
-                "SELECT timeline FROM cases WHERE judgment_year = ? AND timeline IS NOT NULL",
-                (y_max,),
-            ).fetchall()
-            for tr in t_rows:
-                for m_d in re.finditer(r"(\d{2})-(\d{2})-(\d{4})", str(tr[0] or "")):
-                    try:
-                        cand = datetime.strptime(m_d.group(0), "%d-%m-%Y")
-                        if cand.year <= y_max and (newest_dt is None or cand > newest_dt):
-                            newest_dt = cand
-                    except ValueError:
-                        continue
-            self.newest_judgment_date = newest_dt.strftime("%d %b %Y") if newest_dt else str(y_max)
-
-        sync_meta_path = DATA_DIR / "s3_last_check.json"
-        sync_ts = None
-        if sync_meta_path.exists():
-            try:
-                sync_ts = json.loads(sync_meta_path.read_text(encoding="utf-8")).get("last_checked_at")
-            except (ValueError, OSError):
-                sync_ts = None
-        if not sync_ts:
-            try:
-                r_sync = self.conn.execute("SELECT MAX(synced_at) FROM s3_sync_state").fetchone()
-                sync_ts = r_sync[0] if r_sync else None
-            except sqlite3.OperationalError:
-                sync_ts = None
-        self.last_synced_at = str(sync_ts) if sync_ts else None
 
         cols = {r[1] for r in self.conn.execute("PRAGMA table_info(cases)").fetchall()}
         if "court_level" in cols and "state" in cols:
@@ -630,23 +594,6 @@ def search_local_nyayasetu(
         proto_matrix=store.issue_proto_embeddings,
     )
 
-    clarity = assess_query_clarity(query, matched_issues)
-    if clarity is not None:
-        return CaseSearchResponse(
-            engine="nyayasetu",
-            query=query,
-            analysis=clarity["analysis"],
-            needs_clarification=True,
-            clarification_prompts=clarity["prompts"],
-            read_aloud_plain_text=clarity["analysis"],
-            statutes=[],
-            cases=[],
-            total_sources_searched=store.total_judgments + store.total_statutes,
-            downloadable_papers_count=0,
-            latency_ms=int((time.perf_counter() - t0) * 1000),
-            notice="Prompt too short — describe your situation in 1–2 sentences so no irrelevant cases are pulled.",
-        )
-
     # 1. Statutes-first matching across ~2,200+ Bare Act sections + crosswalks
     statutes = _match_statutes(
         store.conn,
@@ -814,30 +761,12 @@ def search_local_nyayasetu(
             if iss.flag_note:
                 notice_parts.append(iss.flag_note)
                 break
-    if store.newest_judgment_date and re.search(
-        r"\b(?:latest|recent|today|newest|current|2026|2027|this month|this week)\b",
-        query,
-        re.IGNORECASE,
-    ):
-        notice_parts.append(
-            f"Archive Coverage Notice: Newest Supreme Court judgment indexed is {store.newest_judgment_date} "
-            f"(eSCR reporting lag — check sci.gov.in for later rulings)"
-        )
-
-    guide_fields = build_careful_legal_guide(
-        query=query,
-        matched_issues=matched_issues,
-        statutes=statutes,
-        dossiers=dossiers,
-        newest_judgment_date=store.newest_judgment_date,
-    )
 
     latency_ms = int((time.perf_counter() - t0) * 1000)
     return CaseSearchResponse(
         engine="nyayasetu",
         query=query,
         analysis=analysis,
-        **guide_fields,
         applicable_sections=applicable_sections,
         statutes=statutes,
         cases=dossiers,
@@ -867,16 +796,10 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
             candidates.append(m)
 
     prompt = (
-        "You are NyayaSetu's Careful Legal Guide for ordinary Indian citizens — clear like a translator, "
-        "careful like a court clerk. Never claim certainty ('You will win'); say 'Generally...' or 'Depends on...'. "
-        "Return STRICT JSON matching this exact shape:\n"
+        "You are an Indian legal AI assistant. For the user's legal problem below, return STRICT JSON "
+        "matching this exact shape:\n"
         "{\n"
-        '  "analysis": "2-3 calm plain-English sentences summarizing the situation",\n'
-        '  "what_it_looks_like": "Plain explanation + ask at most 1 key unknown if it changes the law (e.g. before/after 1 July 2024 for IPC vs BNS)",\n'
-        '  "what_to_do_now": ["Practical step 1", "Practical step 2", "Practical step 3"],\n'
-        '  "what_law_says": "Brief plain explanation naming applicable Indian sections/principles",\n'
-        '  "when_to_get_lawyer": "When to consult an advocate + free legal aid via NALSA helpline 15100",\n'
-        '  "urgent_helpline": "Relevant helpline e.g. Emergency 112 · Cyber Crime 1930 · NALSA Free Legal Aid 15100",\n'
+        '  "analysis": "concise plain-English explanation of applicable Indian law",\n'
         '  "applicable_sections": ["Section / Article ..."],\n'
         '  "cases": [\n'
         "    {\n"
@@ -898,8 +821,8 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
         "  ]\n"
         "}\n"
         "Rules: 100% Indian law only (Constitution, BNS/BNSS/BSA 2023, IPC/CrPC/IEA, Indian courts). "
-        "Keep deadlines and 'unless' exceptions intact. If exact file numbers, judges, or citations are uncertain, set them to null rather than guessing.\n\n"
-        f"USER PROBLEM:\n{query}\nReturn up to {min(top_k, 5)} relevant Indian precedents."
+        "If exact file numbers, judges, or lawyer names are uncertain, set them to null rather than guessing.\n\n"
+        f"USER PROBLEM:\n{query}\nReturn up to {min(top_k, 5)} landmark cases."
     )
 
     def _call_one(model_id: str) -> str:
@@ -981,40 +904,13 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
             detail="All Gemini cloud models timed out (20s) or failed. Traceback: " + " | ".join(fallback_trace),
         )
 
-    def _is_in_local_sc_db(title: str, file_no: str | None) -> bool:
-        if store.conn is None:
-            return False
-        t_clean = re.sub(r"\s+", " ", title).strip()
-        first_party = re.split(r"\s+v(?:s\.?|\.)\s+", t_clean, maxsplit=1, flags=re.I)[0].strip()
-        try:
-            if len(first_party) >= 5:
-                r = store.conn.execute(
-                    "SELECT 1 FROM cases WHERE LOWER(case_title) LIKE ? LIMIT 1",
-                    (f"%{first_party.lower()[:32]}%",),
-                ).fetchone()
-                if r:
-                    return True
-            if file_no and len(file_no.strip()) >= 6:
-                r2 = store.conn.execute(
-                    "SELECT 1 FROM cases WHERE LOWER(file_number) LIKE ? LIMIT 1",
-                    (f"%{file_no.strip().lower()[:24]}%",),
-                ).fetchone()
-                if r2:
-                    return True
-        except sqlite3.Error:
-            return False
-        return False
-
     cases_out: list[CourtCaseDossier] = []
     for i, item in enumerate(parsed.get("cases") or []):
-        ctitle = str(item.get("case_title") or "Indian Precedent")
-        fno = item.get("file_number")
-        verified = _is_in_local_sc_db(ctitle, str(fno) if fno else None)
         cases_out.append(
             CourtCaseDossier(
                 case_id=f"gemini_ref_{i}",
-                case_title=ctitle,
-                file_number=fno,
+                case_title=str(item.get("case_title") or "Indian Precedent"),
+                file_number=item.get("file_number"),
                 court=str(item.get("court") or "Indian Court"),
                 judgment_year=item.get("judgment_year"),
                 years_elapsed=item.get("years_elapsed"),
@@ -1027,28 +923,11 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
                 forwardings=item.get("forwardings"),
                 sections_cited=[str(s) for s in (item.get("sections_cited") or [])],
                 holdings=str(item.get("holdings") or ""),
-                source_label=(
-                    "Matched in NyayaSetu SC Archive (Gemini suggestion)"
-                    if verified
-                    else "Unverified Cloud Reference (Not matched in local SC index)"
-                ),
-                citation_verified=verified,
+                source_label="Gemini Parametric Cloud Knowledge (No local PDF archive)",
                 download_txt_url=None,
                 download_pdf_url=None,
             )
         )
-
-    looks_like = str(parsed.get("what_it_looks_like") or parsed.get("analysis") or "").strip()
-    raw_steps = parsed.get("what_to_do_now") or []
-    steps_out = [str(s).strip() for s in raw_steps if str(s).strip()][:4]
-    law_says = str(parsed.get("what_law_says") or "").strip() or None
-    when_lawyer = str(parsed.get("when_to_get_lawyer") or "").strip() or (
-        "Consult a qualified advocate for case-specific advice, or call NALSA Free Legal Aid at 15100."
-    )
-    helpline = str(parsed.get("urgent_helpline") or "").strip() or (
-        "Emergency / Police: 112 · Cyber Fraud: 1930 · Free Legal Aid (NALSA): 15100"
-    )
-    read_plain = " ".join(x for x in [looks_like, *steps_out[:3], when_lawyer] if x).strip()
 
     failover_note = (
         f" · Fallback trace ({len(fallback_trace)} step(s)): {' -> '.join(fallback_trace)}"
@@ -1058,14 +937,7 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
     return CaseSearchResponse(
         engine="gemini",
         query=query,
-        analysis=str(parsed.get("analysis") or looks_like),
-        guide_what_it_looks_like=looks_like or None,
-        guide_what_to_do_now=steps_out,
-        guide_what_law_says=law_says,
-        guide_when_to_get_lawyer=when_lawyer,
-        urgent_helpline=helpline,
-        read_aloud_plain_text=read_plain or None,
-        coverage_disclaimer="Cloud response generated by Google Gemini; citations not marked verified must be checked on sci.gov.in or NyayaSetu Local AI.",
+        analysis=str(parsed.get("analysis") or ""),
         applicable_sections=[str(s) for s in (parsed.get("applicable_sections") or [])],
         statutes=[],
         cases=cases_out,
@@ -1073,8 +945,8 @@ def _search_gemini_cloud(query: str, top_k: int, api_key: str) -> CaseSearchResp
         downloadable_papers_count=0,
         latency_ms=int((time.perf_counter() - t0) * 1000),
         notice=(
-            f"Generated by Google {chosen_model} (cloud AI, key never stored). "
-            "Check NyayaSetu Local AI for verified Supreme Court PDFs." + failover_note
+            f"Generated by Google {chosen_model} (parametric JSON, key never stored). "
+            "Switch to NyayaSetu Local AI for verified Supreme Court PDFs." + failover_note
         ),
         fallback_trace=fallback_trace,
     )
@@ -1100,8 +972,6 @@ async def corpus_stats() -> CorpusStatsResponse:
         gemini_configured=bool(os.getenv("GEMINI_API_KEY", "").strip()),
         supreme_court_count=store.supreme_court_count,
         high_court_count=store.high_court_count,
-        newest_judgment_date=store.newest_judgment_date,
-        last_synced_at=store.last_synced_at,
     )
 
 
@@ -1152,24 +1022,6 @@ async def search_gemini_endpoint(
     _user: CurrentUser = Depends(get_current_user),
     x_gemini_api_key: Optional[str] = Header(default=None),
 ) -> CaseSearchResponse:
-    clarity_issues = route_legal_issues(body.query)
-    clarity = assess_query_clarity(body.query, clarity_issues)
-    if clarity is not None:
-        return CaseSearchResponse(
-            engine="gemini",
-            query=body.query,
-            analysis=clarity["analysis"],
-            needs_clarification=True,
-            clarification_prompts=clarity["prompts"],
-            read_aloud_plain_text=clarity["analysis"],
-            statutes=[],
-            cases=[],
-            total_sources_searched=0,
-            downloadable_papers_count=0,
-            latency_ms=0,
-            notice="Prompt too short — 0 Google Gemini cloud tokens were spent. Describe your situation in 1–2 sentences.",
-        )
-
     key = (x_gemini_api_key or os.getenv("GEMINI_API_KEY", "")).strip()
     if not key:
         raise HTTPException(
