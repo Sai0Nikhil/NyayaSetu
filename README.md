@@ -46,9 +46,10 @@
    - **Statutes-First + Dual Vector Hybrid RRF + Legal PageRank ([`main.py`](services/case_engine/main.py), [`build_citation_graph.py`](services/case_engine/build_citation_graph.py)):** Searches `1,867` Bare Act sections (`statutes_fts` + `statute_embeddings.npy`) and `11,604` SC rulings using document `sc_embeddings.npy` + `holding_embeddings.npy` + SQLite FTS5 RRF + damped Legal PageRank across **3,638** directed `Cites` / `Cited By` edges.
    - **LegalStreet-Inspired Verbatim Ratio & Hyperlinked Inspector ([`parser.py`](services/case_engine/parser.py)):** Extracts copyable Neutral Citations (`YYYY INSC NNN`), **What the Court Ordered (Verbatim)** + **Judgment Page pinpoint** badges, interactive **Cites / Cited By** case links (`GET /api/cases/{case_id}`), and clickable Bare Act provision pills (`GET /api/statutes/lookup`).
    - **Interactive Chronological Case Tree ([`CaseChronologyTree.tsx`](frontend/src/components/CaseChronologyTree.tsx)):** Draggable pointer/touch DAG flowchart with live SVG cubic Bézier connectors, `Free Move` / `Spring Bounce`, `Reset Tree`, and tap-to-inspect details.
-   - **Enriched Editorial PDF & TXT Downloads:** `GET /api/cases/{case_id}/download?format=pdf|txt` generates publication-grade PyMuPDF `Story` PDFs with a Pine/Marigold masthead, metadata table, verbatim order callout, clickable `Cites` / `Cited By` URI annotations, and prepends the Executive Ratio Cover Sheet directly onto original `2026` eSCR PDFs (`?raw=true` for un-covered scan).
+   - **Enriched Editorial PDF & TXT Downloads:** `GET /api/cases/{case_id}/download?format=pdf|txt` generates publication-grade PyMuPDF `Story` PDFs with a Pine/Marigold masthead, metadata table, verbatim order callout, clickable `Cites` / `Cited By` URI annotations, and prepends the Executive Ratio Cover Sheet directly onto original `2026` eSCR PDFs (`?raw=true` for untouched court PDF).
+   - **Instantaneous Engine Switching:** Per-engine result cache and monotonic request sequencing in [`CaseFinderPage.tsx`](frontend/src/components/CaseFinderPage.tsx) swap cached answers in `0 ms` and auto-query on tab, chip, or filter changes.
 3. **Multilingual Voice Search & Telugu/Hindi/English Read Aloud:**
-   - **Backend Voice Search (`POST /api/search/voice`):** `Auto (Te/Hi/En)`, `తెలుగు (Telugu)`, `हिन्दी (Hindi)`, or `English (India)` via fine-tuned **SraVaani-Legal-IN** (`iisc_sravani`) or `faster_whisper`, normalized via [`indic_bridge.py`](shared/nyayasetu_shared/indic_bridge.py) and bridged cleanly to English SC search.
+   - **Backend Voice Search (`POST /api/search/voice`):** `Auto (Te/Hi/En)`, `తెలుగు (Telugu)`, `हिन्दी (Hindi)`, or `English (India)` via fine-tuned **SraVaani-Legal-IN-v4** (`iisc_sravani`) or `faster_whisper`, normalized via [`indic_bridge.py`](shared/nyayasetu_shared/indic_bridge.py) and bridged cleanly to English SC search.
    - **Read Aloud (`POST /api/voice/tts`):** Switch between `English`, `తెలుగు (Telugu)`, and `हिन्दी (Hindi)` to hear summaries, statutes, or case dossiers read aloud via open-source **`facebook/mms-tts-tel`** (Telugu) or neural `edge-tts` (`te-IN` / `hi-IN` / `en-IN`).
 
 ---
@@ -57,7 +58,8 @@
 
 - Architecture Specification: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - RAG Pipeline Guide & Word Doc: [`docs/RAG_PIPELINE_GUIDE.md`](docs/RAG_PIPELINE_GUIDE.md), [`docs/NyayaSetu_RAG_Pipeline_Explainer.docx`](docs/NyayaSetu_RAG_Pipeline_Explainer.docx)
-- Report & Presentation: [`docs/NyayaSetu_Project_Report.docx`](docs/NyayaSetu_Project_Report.docx), [`docs/NyayaSetu_Presentation.pptx`](docs/NyayaSetu_Presentation.pptx)
+- Report & Presentation (Current): [`docs/NyayaSetu_Project_Report.docx`](docs/NyayaSetu_Project_Report.docx), [`docs/NyayaSetu_Presentation.pptx`](docs/NyayaSetu_Presentation.pptx)
+- Frozen Review-1 Archive: [`docs/review1/`](docs/review1/) (`Review1_Project_Report.docx`, `Review1_Presentation.pptx`, `Review1_RAG_Pipeline_Explainer.docx`)
 - Run automated tests (auth, search, chronology, voice, and 20-case trilingual retrieval benchmark):
   ```bash
   .venv/bin/pytest -v
