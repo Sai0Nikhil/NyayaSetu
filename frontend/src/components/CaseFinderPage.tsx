@@ -65,6 +65,9 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const chunksRef = useRef<Blob[]>([]);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+  const resultCacheRef = useRef<Record<string, CaseSearchResponse>>({});
+  const searchSeqRef = useRef(0);
+  const geminiInputRef = useRef<HTMLInputElement | null>(null);
 
   const closeInspector = () => {
     setInspectorCase(null);
@@ -184,44 +187,129 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
     synth.speak(utter);
   };
 
-  const handleSearch = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!query.trim()) return;
+  const buildCacheKey = (
+    targetEngine: 'nyayasetu' | 'gemini',
+    targetQuery: string,
+    targetCourt: 'all' | 'supreme_court' | 'high_court',
+    targetState: string,
+    targetLang: 'auto' | 'te' | 'hi' | 'en',
+  ) =>
+    targetEngine === 'gemini'
+      ? `gemini|${targetQuery.trim()}|${targetLang}`
+      : `nyayasetu|${targetQuery.trim()}|${targetCourt}|${targetState}|${targetLang}`;
+
+  const executeSearch = async (
+    targetEngine: 'nyayasetu' | 'gemini',
+    targetQuery: string,
+    targetCourt: 'all' | 'supreme_court' | 'high_court' = courtFilter,
+    targetState: string = stateFilter,
+    targetLang: 'auto' | 'te' | 'hi' | 'en' = voiceLang,
+    forceRefresh = false,
+  ) => {
+    const cleanQ = targetQuery.trim();
+    if (!cleanQ) return;
+    const cacheKey = buildCacheKey(targetEngine, cleanQ, targetCourt, targetState, targetLang);
+    if (!forceRefresh && resultCacheRef.current[cacheKey]) {
+      searchSeqRef.current += 1;
+      setLoading(false);
+      setError(null);
+      setVoiceStatus(null);
+      setResult(resultCacheRef.current[cacheKey]);
+      return;
+    }
+
+    const seq = ++searchSeqRef.current;
     setLoading(true);
     setError(null);
     setVoiceStatus(null);
+    setResult(null);
     try {
       const res =
-        engine === 'nyayasetu'
-          ? await api.searchNyayaSetu(query, 6, voiceLang, courtFilter, stateFilter)
-          : await api.searchGemini(query, geminiKey, 5, voiceLang);
+        targetEngine === 'nyayasetu'
+          ? await api.searchNyayaSetu(cleanQ, 6, targetLang, targetCourt, targetState)
+          : await api.searchGemini(cleanQ, geminiKey, 5, targetLang);
+      if (seq !== searchSeqRef.current) return;
+      resultCacheRef.current[cacheKey] = res;
       setResult(res);
     } catch (err) {
+      if (seq !== searchSeqRef.current) return;
       setError(err instanceof Error ? err.message : 'Search failed');
     } finally {
-      setLoading(false);
+      if (seq === searchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
+  const handleEngineSwitch = (nextEngine: 'nyayasetu' | 'gemini') => {
+    if (nextEngine === engine && (result || loading)) return;
+    setEngine(nextEngine);
+    setError(null);
+    setVoiceStatus(null);
+
+    const cleanQ = query.trim();
+    if (!cleanQ) {
+      searchSeqRef.current += 1;
+      setLoading(false);
+      setResult(null);
+      return;
+    }
+
+    const cacheKey = buildCacheKey(nextEngine, cleanQ, courtFilter, stateFilter, voiceLang);
+    const cached = resultCacheRef.current[cacheKey];
+    if (cached) {
+      searchSeqRef.current += 1;
+      setLoading(false);
+      setResult(cached);
+      return;
+    }
+
+    if (nextEngine === 'gemini' && !geminiKey.trim() && !stats?.gemini_configured) {
+      searchSeqRef.current += 1;
+      setLoading(false);
+      setResult(null);
+      setTimeout(() => geminiInputRef.current?.focus(), 0);
+      return;
+    }
+
+    void executeSearch(nextEngine, cleanQ, courtFilter, stateFilter, voiceLang);
+  };
+
+  const handleSearch = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeSearch(engine, query, courtFilter, stateFilter, voiceLang, true);
+  };
+
   const sendAudioToBackend = async (blob: Blob, filename: string) => {
+    const seq = ++searchSeqRef.current;
     setLoading(true);
     setError(null);
+    setResult(null);
     setVoiceStatus('Transcribing via SraVaani Trilingual AI (Te / Hi / En) & searching Indian court archive...');
     try {
       const res = await api.searchVoice(blob, filename, engine, geminiKey, 6, voiceLang, courtFilter, stateFilter);
+      if (seq !== searchSeqRef.current) return;
+      const effectiveQ = (res.transcript || query).trim();
       if (res.transcript) {
         setQuery(res.transcript);
       }
       if (res.detected_language === 'te' || res.detected_language === 'hi') {
         setTtsLang(res.detected_language);
       }
+      if (effectiveQ) {
+        const cacheKey = buildCacheKey(engine, effectiveQ, courtFilter, stateFilter, voiceLang);
+        resultCacheRef.current[cacheKey] = res;
+      }
       setResult(res);
       setVoiceStatus(null);
     } catch (err) {
+      if (seq !== searchSeqRef.current) return;
       setVoiceStatus(null);
       setError(err instanceof Error ? err.message : 'Backend voice search failed');
     } finally {
-      setLoading(false);
+      if (seq === searchSeqRef.current) {
+        setLoading(false);
+      }
     }
   };
 
@@ -279,10 +367,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             role="tab"
             aria-selected={engine === 'nyayasetu'}
             className={`engine-btn ${engine === 'nyayasetu' ? 'active-nyaya' : ''}`}
-            onClick={() => {
-              setEngine('nyayasetu');
-              setError(null);
-            }}
+            onClick={() => handleEngineSwitch('nyayasetu')}
           >
             <Cpu size={18} />
             <div className="engine-btn-text">
@@ -296,10 +381,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             role="tab"
             aria-selected={engine === 'gemini'}
             className={`engine-btn ${engine === 'gemini' ? 'active-gemini' : ''}`}
-            onClick={() => {
-              setEngine('gemini');
-              setError(null);
-            }}
+            onClick={() => handleEngineSwitch('gemini')}
           >
             <Sparkles size={18} />
             <div className="engine-btn-text">
@@ -326,7 +408,15 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 key={idx}
                 type="button"
                 className="example-chip"
-                onClick={() => setQuery(sample)}
+                onClick={() => {
+                  setQuery(sample);
+                  if (engine === 'nyayasetu' || geminiKey.trim() || stats?.gemini_configured) {
+                    void executeSearch(engine, sample, courtFilter, stateFilter, voiceLang);
+                  } else {
+                    setResult(null);
+                    setError(null);
+                  }
+                }}
               >
                 {sample.slice(0, 52)}...
               </button>
@@ -348,8 +438,12 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   type="button"
                   className={`tts-lang-pill ${courtFilter === opt.id ? 'active' : ''}`}
                   onClick={() => {
+                    const nextState = opt.id === 'supreme_court' ? 'all' : stateFilter;
                     setCourtFilter(opt.id);
                     if (opt.id === 'supreme_court') setStateFilter('all');
+                    if (result || loading) {
+                      void executeSearch('nyayasetu', query, opt.id, nextState, voiceLang);
+                    }
                   }}
                 >
                   {opt.label}
@@ -361,8 +455,13 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   aria-label="State High Court Filter"
                   value={stateFilter}
                   onChange={(e) => {
-                    setStateFilter(e.target.value);
-                    if (e.target.value !== 'all') setCourtFilter('high_court');
+                    const nextState = e.target.value;
+                    const nextCourt = nextState !== 'all' ? 'high_court' : courtFilter;
+                    setStateFilter(nextState);
+                    if (nextState !== 'all') setCourtFilter('high_court');
+                    if (result || loading) {
+                      void executeSearch('nyayasetu', query, nextCourt, nextState, voiceLang);
+                    }
                   }}
                   style={{ padding: '5px 10px', fontSize: '0.78rem' }}
                 >
@@ -381,6 +480,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 Gemini API Key (server <code>.env</code> has no <code>GEMINI_API_KEY</code> set — paste yours to test Gemini)
               </label>
               <input
+                ref={geminiInputRef}
                 id="gemini-key-input"
                 type="password"
                 className="hud-input"
@@ -517,19 +617,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             <button
               type="button"
               className="btn-hud btn-neem btn-read-aloud"
-              onClick={async () => {
-                setEngine('nyayasetu');
-                setError(null);
-                setLoading(true);
-                try {
-                  const res = await api.searchNyayaSetu(query, 6, voiceLang, courtFilter, stateFilter);
-                  setResult(res);
-                } catch (err) {
-                  setError(err instanceof Error ? err.message : 'Local fallback failed');
-                } finally {
-                  setLoading(false);
-                }
-              }}
+              onClick={() => handleEngineSwitch('nyayasetu')}
             >
               <Cpu size={14} /> Fallback to NyayaSetu Local AI
             </button>
@@ -542,6 +630,25 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
           <button type="button" className="btn-hud btn-gulmohar btn-read-aloud" onClick={stopActiveSpeech}>
             <Square size={13} /> Stop Audio
           </button>
+        </div>
+      )}
+
+      {loading && !result && (
+        <div className="hud-card paper-card" style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <span className="voice-dot dot-marigold" />
+          <strong>
+            {voiceStatus
+              ? voiceStatus
+              : engine === 'nyayasetu'
+              ? `Querying NyayaSetu Local AI across ${stats ? stats.total_judgments.toLocaleString() : '11,604'} Indian court files...`
+              : 'Querying Gemini Cloud AI (20s timeout + automatic model fallback)...'}
+          </strong>
+        </div>
+      )}
+
+      {engine === 'gemini' && !result && !loading && !error && !geminiKey.trim() && !stats?.gemini_configured && (
+        <div className="hud-card paper-card">
+          <strong>Gemini Mode Selected:</strong> Paste your Gemini API key above and click <strong>Ask Gemini</strong> (or switch back to <strong>NyayaSetu Local AI</strong> for instant offline dossiers).
         </div>
       )}
 
