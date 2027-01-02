@@ -3,6 +3,8 @@ import {
   BookOpen,
   Calendar,
   Check,
+  ChevronDown,
+  ChevronUp,
   Copy,
   Cpu,
   Download,
@@ -10,7 +12,9 @@ import {
   FileText,
   Gavel,
   GitBranch,
+  MessageSquarePlus,
   Mic,
+  PhoneCall,
   Search,
   ShieldCheck,
   Sparkles,
@@ -56,6 +60,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [copiedCiteId, setCopiedCiteId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
+  const [showLegalDetails, setShowLegalDetails] = useState(false);
+  const [followUpText, setFollowUpText] = useState('');
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
   const [inspectorCase, setInspectorCase] = useState<CourtCaseDossier | null>(null);
@@ -214,6 +220,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
       setLoading(false);
       setError(null);
       setVoiceStatus(null);
+      setShowLegalDetails(false);
+      setFollowUpText('');
       setResult(resultCacheRef.current[cacheKey]);
       return;
     }
@@ -222,6 +230,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
     setLoading(true);
     setError(null);
     setVoiceStatus(null);
+    setShowLegalDetails(false);
+    setFollowUpText('');
     setResult(null);
     try {
       const res =
@@ -405,7 +415,13 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               rows={3}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Describe your legal issue, section number, offence, dispute, or precedent you need — or use the voice recorder below..."
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault();
+                  void executeSearch(engine, query, courtFilter, stateFilter, voiceLang, true);
+                }
+              }}
+              placeholder="Describe what happened in 1–2 sentences (who, notice/action, approximate date), or use Voice below..."
             />
           </div>
 
@@ -481,25 +497,28 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
             </div>
           )}
 
-          {engine === 'gemini' && !stats?.gemini_configured && (
+          {engine === 'gemini' && (
             <div>
-              <label className="field-label" htmlFor="gemini-key-input">
-                Gemini API Key (server <code>.env</code> has no <code>GEMINI_API_KEY</code> set — paste yours to test Gemini)
-              </label>
-              <input
-                ref={geminiInputRef}
-                id="gemini-key-input"
-                type="password"
-                className="hud-input"
-                value={geminiKey}
-                onChange={(e) => setGeminiKey(e.target.value)}
-                placeholder="AIza..."
-              />
-              <div className="key-security-note">
+              {!stats?.gemini_configured && (
+                <>
+                  <label className="field-label" htmlFor="gemini-key-input">
+                    Gemini API Key (server <code>.env</code> has no <code>GEMINI_API_KEY</code> set — paste yours to test Gemini)
+                  </label>
+                  <input
+                    ref={geminiInputRef}
+                    id="gemini-key-input"
+                    type="password"
+                    className="hud-input"
+                    value={geminiKey}
+                    onChange={(e) => setGeminiKey(e.target.value)}
+                    placeholder="AIza..."
+                  />
+                </>
+              )}
+              <div className="key-security-note" style={{ marginTop: 6 }}>
                 <ShieldCheck size={14} />
                 <span>
-                  Zero Key Storage: Your Gemini key stays strictly in browser RAM for this session — never saved to disk,{' '}
-                  <code>.env</code>, MongoDB, or Antigravity. 20s timeout + automatic model fallback enabled.
+                  Cloud Notice: Queries in Gemini mode are sent to Google servers (your API key stays only in browser RAM). Short 1–2 word queries are stopped locally so 0 cloud tokens are wasted.
                 </span>
               </div>
             </div>
@@ -681,7 +700,7 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   onClick={() =>
                     toggleReadAloud(
                       'summary',
-                      `${result.analysis}. Applicable sections: ${result.applicable_sections.slice(0, 6).join(', ')}.`,
+                      result.read_aloud_plain_text || result.analysis,
                     )
                   }
                 >
@@ -705,45 +724,166 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               </div>
             )}
 
-            <div className="paper-card statute">
-              <p style={{ margin: 0 }}>{result.analysis}</p>
-            </div>
-
-            {result.engine === 'nyayasetu' && stats?.newest_judgment_date && (
-              <div className="corpus-freshness-note" style={{ marginTop: 10 }}>
-                <strong>Archive Coverage:</strong> Supreme Court judgments — newest in our database is{' '}
-                <strong>{stats.newest_judgment_date}</strong>
-                {stats.last_synced_at
-                  ? ` (Last S3 sync check: ${new Date(stats.last_synced_at).toLocaleDateString('en-IN', {
-                      day: '2-digit',
-                      month: 'short',
-                      year: 'numeric',
-                    })})`
-                  : ''}
-                . Coverage of recent weeks may be incomplete due to eSCR reporting lag — check{' '}
-                <a href="https://www.sci.gov.in/" target="_blank" rel="noreferrer" style={{ color: '#16352F', fontWeight: 700 }}>
-                  sci.gov.in
-                </a>{' '}
-                before relying on a result.
+            {result.needs_clarification ? (
+              <div className="clarify-card">
+                <p style={{ margin: '0 0 12px', fontWeight: 600, color: '#16352f' }}>{result.analysis}</p>
+                {result.clarification_prompts && result.clarification_prompts.length > 0 && (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                    <span className="verbatim-kicker">Pick a closer situation to ask immediately:</span>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                      {result.clarification_prompts.map((p, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          className="clarify-chip"
+                          onClick={() => {
+                            setQuery(p);
+                            void executeSearch(engine, p, courtFilter, stateFilter, voiceLang);
+                          }}
+                        >
+                          {p}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
-            )}
+            ) : (
+              <>
+                {result.urgent_helpline && (
+                  <div className="helpline-strip" role="note">
+                    <PhoneCall size={15} />
+                    <span>{result.urgent_helpline}</span>
+                  </div>
+                )}
 
-            {result.applicable_sections.length > 0 && (
-              <div style={{ marginTop: 14 }}>
-                <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
-                  Applicable Sections &amp; Provisions
-                </div>
-                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                  {result.applicable_sections.map((sec) => (
-                    <span key={sec} className="mono-tag tag-marigold">
-                      {sec}
-                    </span>
-                  ))}
-                </div>
-              </div>
+                {result.guide_what_it_looks_like ? (
+                  <div className="guide-grid">
+                    <div className="guide-tile">
+                      <span className="guide-step-kicker">1. What this looks like</span>
+                      <p>{result.guide_what_it_looks_like}</p>
+                    </div>
+                    {result.guide_what_to_do_now && result.guide_what_to_do_now.length > 0 && (
+                      <div className="guide-tile guide-tile-steps">
+                        <span className="guide-step-kicker">2. What you can do now</span>
+                        <ol className="guide-steps-list">
+                          {result.guide_what_to_do_now.map((step, i) => (
+                            <li key={i}>{step}</li>
+                          ))}
+                        </ol>
+                      </div>
+                    )}
+                    {result.guide_what_law_says && (
+                      <div className="guide-tile">
+                        <span className="guide-step-kicker">3. What the law says</span>
+                        <p>{result.guide_what_law_says}</p>
+                      </div>
+                    )}
+                    {result.guide_when_to_get_lawyer && (
+                      <div className="guide-tile">
+                        <span className="guide-step-kicker">4. When to get a lawyer</span>
+                        <p>{result.guide_when_to_get_lawyer}</p>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <div className="paper-card statute">
+                    <p style={{ margin: 0 }}>{result.analysis}</p>
+                  </div>
+                )}
+
+                {(result.coverage_disclaimer || (result.engine === 'nyayasetu' && stats?.newest_judgment_date)) && (
+                  <div className="corpus-freshness-note" style={{ marginTop: 12 }}>
+                    <strong>Coverage &amp; Verification Notice:</strong>{' '}
+                    {result.coverage_disclaimer || (
+                      <>
+                        Supreme Court judgments — newest in our database is{' '}
+                        <strong>{stats?.newest_judgment_date}</strong>. Recent weeks may be incomplete due to eSCR
+                        reporting lag — check{' '}
+                        <a href="https://www.sci.gov.in/" target="_blank" rel="noreferrer" style={{ color: '#16352F', fontWeight: 700 }}>
+                          sci.gov.in
+                        </a>{' '}
+                        before relying on a result.
+                      </>
+                    )}
+                    {result.engine === 'nyayasetu' && stats?.last_synced_at
+                      ? ` (Last S3 check: ${new Date(stats.last_synced_at).toLocaleDateString('en-IN', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })})`
+                      : ''}
+                  </div>
+                )}
+
+                <form
+                  className="followup-bar"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const extra = followUpText.trim();
+                    if (!extra) return;
+                    const refined = `${query.trim()} Follow-up detail: ${extra}`;
+                    setQuery(refined);
+                    setFollowUpText('');
+                    void executeSearch(engine, refined, courtFilter, stateFilter, voiceLang, true);
+                  }}
+                >
+                  <MessageSquarePlus size={16} style={{ color: '#16352f', flexShrink: 0 }} />
+                  <input
+                    type="text"
+                    className="hud-input"
+                    value={followUpText}
+                    onChange={(e) => setFollowUpText(e.target.value)}
+                    placeholder="Add a detail to refine this answer (e.g., 'happened after July 2024', 'no FIR filed yet')..."
+                  />
+                  <button type="submit" className="btn-hud btn-neem" disabled={loading || !followUpText.trim()}>
+                    Update Guide
+                  </button>
+                </form>
+
+                {result.applicable_sections.length > 0 && (
+                  <div style={{ marginTop: 12 }}>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 600, color: 'var(--muted)', marginBottom: 6 }}>
+                      Applicable Sections &amp; Provisions
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {result.applicable_sections.map((sec) => (
+                        <button
+                          key={sec}
+                          type="button"
+                          className="mono-tag tag-marigold statute-link-btn"
+                          onClick={() => openStatuteLookup(sec)}
+                        >
+                          {sec}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
             )}
           </div>
 
+          {!result.needs_clarification && (result.statutes.length > 0 || result.cases.length > 0) && (
+            <button
+              type="button"
+              className="legal-details-toggle"
+              aria-expanded={showLegalDetails}
+              onClick={() => setShowLegalDetails((prev) => !prev)}
+            >
+              <span>
+                <strong>
+                  {showLegalDetails ? 'Hide' : 'View'} Legal Details, Bare Acts &amp; Case Dossiers
+                </strong>{' '}
+                ({result.statutes.length} Statutes · {result.cases.length} Court Cases
+                {result.cases[0] ? ` · Top: ${result.cases[0].case_title}` : ''})
+              </span>
+              {showLegalDetails ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
+            </button>
+          )}
+
+          {showLegalDetails && !result.needs_clarification && (
+          <>
           {/* Bare Act Provision Details (from Local Statute DB) */}
           {result.statutes.length > 0 && (
             <div className="hud-card hud-card-accent-marigold">
@@ -871,6 +1011,11 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                       {((c.cited_by_count ?? 0) > 0 || (c.cites_count ?? 0) > 0) && (
                         <span className="mono-tag tag-authority" title="Supreme Court Citation Graph Authority">
                           <GitBranch size={12} /> Cited by {c.cited_by_count ?? 0} · Cites {c.cites_count ?? 0}
+                        </span>
+                      )}
+                      {c.citation_verified === false && (
+                        <span className="mono-tag tag-gulmohar" title="Not cross-verified against our 11,604 SC SQLite archive">
+                          Unverified Cloud Citation
                         </span>
                       )}
                     </div>
@@ -1086,6 +1231,8 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
               );
             })}
           </div>
+          </>
+          )}
         </div>
       )}
 
