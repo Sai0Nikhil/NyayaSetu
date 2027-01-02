@@ -23,6 +23,14 @@ export interface StatuteMatch {
   era: string;
 }
 
+export interface CitationLink {
+  case_id: string;
+  case_title: string;
+  judgment_year: number | null;
+  file_number: string | null;
+  match_type: string;
+}
+
 export interface ChronologyStep {
   step_id: string;
   year_label: string;
@@ -36,6 +44,11 @@ export interface ChronologyStep {
 export interface CourtCaseDossier {
   case_id: string;
   case_title: string;
+  cites_count?: number;
+  cited_by_count?: number;
+  pagerank_score?: number;
+  cites_cases?: CitationLink[];
+  cited_by_cases?: CitationLink[];
   file_number: string | null;
   court: string;
   court_level?: string;
@@ -289,6 +302,14 @@ class ApiClient {
       }
     }
     return { blob, provider, translatedText };
+  }
+
+  getCaseById(caseId: string): Promise<CourtCaseDossier> {
+    return this.request<CourtCaseDossier>(`/cases/${encodeURIComponent(caseId)}`);
+  }
+
+  lookupStatutes(q: string, limit = 4): Promise<StatuteMatch[]> {
+    return this.request<StatuteMatch[]>(`/statutes/lookup?q=${encodeURIComponent(q)}&limit=${limit}`);
   }
 }
 

@@ -1603,4 +1603,146 @@ code {
   gap: 6px;
 }
 
+.tag-authority {
+  background: #16352f;
+  color: #fdb72e;
+  border-color: #16352f;
+  font-weight: 700;
+}
+
+.citation-graph-row {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: #f4f7f4;
+  border: 1px solid #cbd9d2;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.citation-col {
+  min-width: 0;
+}
+
+.citation-link-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  border: 1px solid #1e5b4c;
+  background: #ffffff;
+  color: #16352f;
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-align: left;
+  max-width: 100%;
+  transition: transform 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.citation-link-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.citation-link-pill:hover {
+  background: #16352f;
+  color: #fbf9f2;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(22, 53, 47, 0.15);
+}
+
+.citation-link-citedby {
+  border-color: #d99b1a;
+  background: #fff9ec;
+  color: #5a3c03;
+}
+
+.citation-link-citedby:hover {
+  background: #fdb72e;
+  color: #16352f;
+  border-color: #d99b1a;
+}
+
+.statute-link-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.12s ease;
+}
+
+.statute-link-btn:hover {
+  background: #16352f;
+  color: #fbf9f2;
+  border-color: #16352f;
+  transform: translateY(-1px);
+}
+
+.inspector-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(15, 36, 32, 0.62);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+
+.inspector-modal {
+  width: min(860px, 100%);
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #fbf9f2;
+  border: 2px solid #16352f;
+  border-top: 5px solid #fdb72e;
+  border-radius: 16px;
+  padding: 20px 22px;
+  box-shadow: 0 24px 60px rgba(10, 25, 22, 0.35);
+}
+
+.inspector-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #d9ceb8;
+}
+
+.inspector-close {
+  border: 1px solid #d9ceb8;
+  background: #ffffff;
+  color: #16352f;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.inspector-close:hover {
+  background: #16352f;
+  color: #fdb72e;
+}
+
+@media (max-width: 720px) {
+  .citation-graph-row {
+    grid-template-columns: 1fr;
+  }
+  .inspector-modal {
+    padding: 14px 15px;
+    max-height: 92vh;
+  }
+}
+
+
 

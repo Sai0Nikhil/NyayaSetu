@@ -6,8 +6,10 @@ import {
   Copy,
   Cpu,
   Download,
+  ExternalLink,
   FileText,
   Gavel,
+  GitBranch,
   Mic,
   Search,
   ShieldCheck,
@@ -16,8 +18,15 @@ import {
   Upload,
   Users,
   Volume2,
+  X,
 } from 'lucide-react';
-import { api, type CaseSearchResponse, type CorpusStatsResponse } from '../api/client';
+import {
+  api,
+  type CaseSearchResponse,
+  type CorpusStatsResponse,
+  type CourtCaseDossier,
+  type StatuteMatch,
+} from '../api/client';
 import { CaseChronologyTree } from './CaseChronologyTree';
 
 interface Props {
@@ -49,10 +58,45 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
   const [result, setResult] = useState<CaseSearchResponse | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [loadingTtsId, setLoadingTtsId] = useState<string | null>(null);
+  const [inspectorCase, setInspectorCase] = useState<CourtCaseDossier | null>(null);
+  const [inspectorStatutes, setInspectorStatutes] = useState<{ query: string; items: StatuteMatch[] } | null>(null);
+  const [inspectorLoading, setInspectorLoading] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const audioPlayerRef = useRef<HTMLAudioElement | null>(null);
   const audioUrlRef = useRef<string | null>(null);
+
+  const closeInspector = () => {
+    setInspectorCase(null);
+    setInspectorStatutes(null);
+    setInspectorLoading(false);
+  };
+
+  const openLinkedCase = async (caseId: string) => {
+    setInspectorStatutes(null);
+    setInspectorLoading(true);
+    try {
+      const dossier = await api.getCaseById(caseId);
+      setInspectorCase(dossier);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load cited case dossier');
+    } finally {
+      setInspectorLoading(false);
+    }
+  };
+
+  const openStatuteLookup = async (sectionLabel: string) => {
+    setInspectorCase(null);
+    setInspectorLoading(true);
+    try {
+      const items = await api.lookupStatutes(sectionLabel, 4);
+      setInspectorStatutes({ query: sectionLabel, items });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to load Bare Act text');
+    } finally {
+      setInspectorLoading(false);
+    }
+  };
 
   const stopActiveSpeech = () => {
     if (audioPlayerRef.current) {
@@ -691,6 +735,11 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                           {c.years_elapsed ? ` (${c.years_elapsed} yrs span)` : ''}
                         </span>
                       )}
+                      {((c.cited_by_count ?? 0) > 0 || (c.cites_count ?? 0) > 0) && (
+                        <span className="mono-tag tag-authority" title="Supreme Court Citation Graph Authority">
+                          <GitBranch size={12} /> Cited by {c.cited_by_count ?? 0} · Cites {c.cites_count ?? 0}
+                        </span>
+                      )}
                     </div>
                     <h4 className="dossier-title">{c.case_title}</h4>
                   </div>
@@ -807,6 +856,57 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                   <p style={{ margin: '6px 0 0' }}>{c.holdings}</p>
                 </div>
 
+                {((c.cites_cases && c.cites_cases.length > 0) || (c.cited_by_cases && c.cited_by_cases.length > 0)) && (
+                  <div className="citation-graph-row">
+                    {c.cites_cases && c.cites_cases.length > 0 && (
+                      <div className="citation-col">
+                        <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
+                          Cites · Authorities Relied Upon ({c.cites_count ?? c.cites_cases.length})
+                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {c.cites_cases.map((lk) => (
+                            <button
+                              key={`cites_${c.case_id}_${lk.case_id}`}
+                              type="button"
+                              className="citation-link-pill"
+                              onClick={() => openLinkedCase(lk.case_id)}
+                            >
+                              <ExternalLink size={12} />
+                              <span>
+                                {lk.case_title}
+                                {lk.judgment_year ? ` (${lk.judgment_year})` : ''}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {c.cited_by_cases && c.cited_by_cases.length > 0 && (
+                      <div className="citation-col">
+                        <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
+                          Cited By · Later SC Benches ({c.cited_by_count ?? c.cited_by_cases.length})
+                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {c.cited_by_cases.map((lk) => (
+                            <button
+                              key={`citedby_${c.case_id}_${lk.case_id}`}
+                              type="button"
+                              className="citation-link-pill citation-link-citedby"
+                              onClick={() => openLinkedCase(lk.case_id)}
+                            >
+                              <GitBranch size={12} />
+                              <span>
+                                {lk.case_title}
+                                {lk.judgment_year ? ` (${lk.judgment_year})` : ''}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {c.authorities_cited && c.authorities_cited.length > 0 && (
                   <div className="authorities-row">
                     <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
@@ -825,15 +925,222 @@ export const CaseFinderPage: React.FC<Props> = ({ stats }) => {
                 {c.sections_cited.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                     {c.sections_cited.map((sec) => (
-                      <span key={sec} className="mono-tag tag-neem">
-                        {sec}
-                      </span>
+                      <button
+                        key={sec}
+                        type="button"
+                        className="mono-tag tag-neem statute-link-btn"
+                        title="Click to inspect Bare Act provision"
+                        onClick={() => openStatuteLookup(sec)}
+                      >
+                        <BookOpen size={11} /> {sec}
+                      </button>
                     ))}
                   </div>
                 )}
               </article>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {(inspectorLoading || inspectorCase || inspectorStatutes) && (
+        <div
+          className="inspector-backdrop"
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) closeInspector();
+          }}
+        >
+          <div className="inspector-modal">
+            <div className="inspector-header">
+              <div>
+                <span className="verbatim-kicker" style={{ display: 'block' }}>
+                  {inspectorLoading
+                    ? 'Loading Grounded Record...'
+                    : inspectorStatutes
+                    ? 'Bare Act Provision Lookup'
+                    : 'Linked Supreme Court Dossier'}
+                </span>
+                <h3 style={{ margin: '4px 0 0', fontFamily: 'var(--font-serif)', color: '#16352F' }}>
+                  {inspectorStatutes
+                    ? inspectorStatutes.query
+                    : inspectorCase?.case_title || 'Fetching Case Dossier...'}
+                </h3>
+              </div>
+              <button
+                type="button"
+                className="inspector-close"
+                aria-label="Close inspector"
+                onClick={closeInspector}
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            {inspectorLoading && (
+              <div className="paper-card" style={{ marginTop: 14 }}>
+                Retrieving grounded Indian statutory &amp; Supreme Court dossier...
+              </div>
+            )}
+
+            {!inspectorLoading && inspectorStatutes && (
+              <div style={{ display: 'grid', gap: 10, marginTop: 14 }}>
+                {inspectorStatutes.items.length === 0 ? (
+                  <div className="paper-card">
+                    No exact Bare Act section summary matched &ldquo;{inspectorStatutes.query}&rdquo; in local statutes table.
+                  </div>
+                ) : (
+                  inspectorStatutes.items.map((st, idx) => (
+                    <div key={`${st.section}_${idx}`} className="paper-card">
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 6 }}>
+                        <span className="mono-tag tag-marigold">{st.section}</span>
+                        <span className="mono-tag tag-cyan">{st.era}</span>
+                      </div>
+                      <strong style={{ display: 'block', marginBottom: 4 }}>
+                        {st.title} — {st.act_name}
+                      </strong>
+                      <p style={{ margin: 0 }}>{st.summary}</p>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+
+            {!inspectorLoading && inspectorCase && (
+              <div style={{ display: 'grid', gap: 12, marginTop: 14 }}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, alignItems: 'center' }}>
+                  {inspectorCase.neutral_citation && (
+                    <span className="mono-tag tag-marigold">{inspectorCase.neutral_citation}</span>
+                  )}
+                  {inspectorCase.file_number && (
+                    <span className="mono-tag tag-cyan">{inspectorCase.file_number}</span>
+                  )}
+                  {inspectorCase.judgment_year && (
+                    <span className="mono-tag tag-neem">Year: {inspectorCase.judgment_year}</span>
+                  )}
+                  <span className="mono-tag tag-authority">
+                    <GitBranch size={12} /> Cited by {inspectorCase.cited_by_count ?? 0} · Cites{' '}
+                    {inspectorCase.cites_count ?? 0}
+                  </span>
+                </div>
+
+                <div className="dossier-meta-grid">
+                  <div className="dossier-meta-item">
+                    <strong>Hon&apos;ble Judge(s)</strong>
+                    <span>{inspectorCase.judge || 'See judgment text'}</span>
+                  </div>
+                  <div className="dossier-meta-item">
+                    <strong>Timeline</strong>
+                    <span>{inspectorCase.timeline || inspectorCase.judgment_year || 'N/A'}</span>
+                  </div>
+                  <div className="dossier-meta-item">
+                    <strong>Petitioner &amp; Counsel</strong>
+                    <span>
+                      {inspectorCase.petitioner || 'On record'}
+                      {inspectorCase.petitioner_counsel ? ` — ${inspectorCase.petitioner_counsel}` : ''}
+                    </span>
+                  </div>
+                  <div className="dossier-meta-item">
+                    <strong>Respondent &amp; Counsel</strong>
+                    <span>
+                      {inspectorCase.respondent || 'On record'}
+                      {inspectorCase.respondent_counsel ? ` — ${inspectorCase.respondent_counsel}` : ''}
+                    </span>
+                  </div>
+                </div>
+
+                {inspectorCase.verbatim_order && (
+                  <div className="verbatim-order-box">
+                    <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 4 }}>
+                      <span className="verbatim-kicker">What the Court Ordered (Verbatim)</span>
+                      {inspectorCase.verbatim_order_page && (
+                        <span className="pinpoint-page-badge">{inspectorCase.verbatim_order_page}</span>
+                      )}
+                    </div>
+                    <p className="verbatim-order-quote">&ldquo;{inspectorCase.verbatim_order}&rdquo;</p>
+                  </div>
+                )}
+
+                <div className="paper-card">
+                  <strong>Court Holdings &amp; Ratio:</strong>
+                  <p style={{ margin: '6px 0 0' }}>{inspectorCase.holdings}</p>
+                </div>
+
+                {inspectorCase.chronology && inspectorCase.chronology.length > 0 && (
+                  <CaseChronologyTree
+                    steps={inspectorCase.chronology}
+                    court={inspectorCase.court}
+                  />
+                )}
+
+                {((inspectorCase.cites_cases && inspectorCase.cites_cases.length > 0) ||
+                  (inspectorCase.cited_by_cases && inspectorCase.cited_by_cases.length > 0)) && (
+                  <div className="citation-graph-row">
+                    {inspectorCase.cites_cases && inspectorCase.cites_cases.length > 0 && (
+                      <div className="citation-col">
+                        <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
+                          Cites ({inspectorCase.cites_count ?? inspectorCase.cites_cases.length})
+                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {inspectorCase.cites_cases.map((lk) => (
+                            <button
+                              key={`m_cites_${lk.case_id}`}
+                              type="button"
+                              className="citation-link-pill"
+                              onClick={() => openLinkedCase(lk.case_id)}
+                            >
+                              <ExternalLink size={12} />
+                              <span>
+                                {lk.case_title}
+                                {lk.judgment_year ? ` (${lk.judgment_year})` : ''}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                    {inspectorCase.cited_by_cases && inspectorCase.cited_by_cases.length > 0 && (
+                      <div className="citation-col">
+                        <span className="verbatim-kicker" style={{ display: 'block', marginBottom: 6 }}>
+                          Cited By ({inspectorCase.cited_by_count ?? inspectorCase.cited_by_cases.length})
+                        </span>
+                        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                          {inspectorCase.cited_by_cases.map((lk) => (
+                            <button
+                              key={`m_citedby_${lk.case_id}`}
+                              type="button"
+                              className="citation-link-pill citation-link-citedby"
+                              onClick={() => openLinkedCase(lk.case_id)}
+                            >
+                              <GitBranch size={12} />
+                              <span>
+                                {lk.case_title}
+                                {lk.judgment_year ? ` (${lk.judgment_year})` : ''}
+                              </span>
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 4 }}>
+                  {inspectorCase.download_pdf_url && (
+                    <a className="btn-hud btn-marigold" href={inspectorCase.download_pdf_url} download>
+                      <Download size={15} /> Download Enriched PDF
+                    </a>
+                  )}
+                  {inspectorCase.download_txt_url && (
+                    <a className="btn-hud btn-ghost" href={inspectorCase.download_txt_url} download>
+                      <FileText size={15} /> Download TXT
+                    </a>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       )}

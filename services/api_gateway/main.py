@@ -122,6 +122,11 @@ async def proxy_cases(request: Request, path: str) -> Response:
     return await _proxy(request, SERVICE_ROUTES["cases"], f"/cases/{path}")
 
 
+@app.api_route("/api/statutes/{path:path}", methods=["GET"])
+async def proxy_statutes(request: Request, path: str) -> Response:
+    return await _proxy(request, SERVICE_ROUTES["cases"], f"/statutes/{path}")
+
+
 @app.api_route("/api/corpus/{path:path}", methods=["GET", "POST"])
 async def proxy_corpus(request: Request, path: str) -> Response:
     return await _proxy(request, SERVICE_ROUTES["cases"], f"/corpus/{path}")

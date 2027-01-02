@@ -81,6 +81,14 @@ class ChronologyStep(BaseModel):
     court_tag: Optional[str] = None
 
 
+class CitationLink(BaseModel):
+    case_id: str
+    case_title: str
+    judgment_year: Optional[int] = None
+    file_number: Optional[str] = None
+    match_type: str = "case_name"
+
+
 class CourtCaseDossier(BaseModel):
     """Structured court record extracted from Supreme Court or High Court judgments and bare acts."""
 
@@ -106,6 +114,11 @@ class CourtCaseDossier(BaseModel):
     verbatim_order: Optional[str] = None
     verbatim_order_page: Optional[str] = None
     authorities_cited: list[str] = Field(default_factory=list)
+    cites_count: int = 0
+    cited_by_count: int = 0
+    pagerank_score: float = 0.0
+    cites_cases: list[CitationLink] = Field(default_factory=list)
+    cited_by_cases: list[CitationLink] = Field(default_factory=list)
     sections_cited: list[str] = Field(default_factory=list)
     holdings: str
     chronology: list[ChronologyStep] = Field(default_factory=list)

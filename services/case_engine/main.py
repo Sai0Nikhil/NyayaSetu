@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+import io
 import json
 import os
 import re
@@ -11,7 +13,10 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Any, Optional
 
-import fitz
+try:
+    import pymupdf as fitz
+except ImportError:
+    import fitz
 import httpx
 import numpy as np
 from fastapi import Depends, FastAPI, File, Form, Header, HTTPException, Query, Response, UploadFile, status
@@ -29,6 +34,7 @@ from nyayasetu_shared.schemas import (
     CaseSearchRequest,
     CaseSearchResponse,
     ChronologyStep,
+    CitationLink,
     CorpusStatsResponse,
     CourtCaseDossier,
     StatuteMatch,
@@ -71,6 +77,8 @@ class CaseStore:
         self.case_ids: list[str] = []
         self.row_court_levels: list[str] = []
         self.row_states: list[str] = []
+        self.row_pageranks: list[float] = []
+        self.has_citation_graph: bool = False
         self.statute_embeddings: np.ndarray | None = None
         self.statute_ids: list[str] = []
         self.issue_proto_embeddings: np.ndarray | None = None
@@ -86,7 +94,6 @@ class CaseStore:
             raise RuntimeError(f"Case index not found at {SQLITE_PATH}. Run build_case_index.py first.")
         self.conn = sqlite3.connect(SQLITE_PATH, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
-
         cur = self.conn.execute("SELECT COUNT(*), MIN(judgment_year), MAX(judgment_year) FROM cases")
         cnt, y_min, y_max = cur.fetchone()
         self.total_judgments = int(cnt or 0)
@@ -105,6 +112,18 @@ class CaseStore:
             self.row_states = ["All India"] * self.total_judgments
             self.supreme_court_count = self.total_judgments
             self.high_court_count = 0
+
+        if "pagerank_score" in cols:
+            self.row_pageranks = [
+                float(r[0] or 0.0)
+                for r in self.conn.execute("SELECT pagerank_score FROM cases ORDER BY row_idx ASC").fetchall()
+            ]
+        else:
+            self.row_pageranks = [0.0] * self.total_judgments
+        has_cc = self.conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table' AND name='case_citations'"
+        ).fetchone()
+        self.has_citation_graph = has_cc is not None
 
         self.total_statutes = int(self.conn.execute("SELECT COUNT(*) FROM statutes").fetchone()[0] or 0)
 
@@ -305,6 +324,63 @@ def _row_get(row: sqlite3.Row, key: str, default: Any = None) -> Any:
     return row[key] if key in row.keys() else default
 
 
+def _fetch_case_citations(row: sqlite3.Row) -> tuple[int, int, float, list[CitationLink], list[CitationLink]]:
+    cid = str(row["case_id"])
+    cites_cnt = int(_row_get(row, "cites_count", 0) or 0)
+    cited_by_cnt = int(_row_get(row, "cited_by_count", 0) or 0)
+    pr_score = round(float(_row_get(row, "pagerank_score", 0.0) or 0.0), 4)
+    cites_list: list[CitationLink] = []
+    cited_by_list: list[CitationLink] = []
+    if store.conn is None or not store.has_citation_graph:
+        return cites_cnt, cited_by_cnt, pr_score, cites_list, cited_by_list
+    try:
+        out_rows = store.conn.execute(
+            """
+            SELECT c.case_id, c.case_title, c.judgment_year, c.file_number, cc.match_type
+            FROM case_citations cc
+            JOIN cases c ON c.case_id = cc.dst_case_id
+            WHERE cc.src_case_id = ?
+            ORDER BY c.cited_by_count DESC, c.judgment_year DESC
+            LIMIT 6
+            """,
+            (cid,),
+        ).fetchall()
+        cites_list = [
+            CitationLink(
+                case_id=r["case_id"],
+                case_title=r["case_title"],
+                judgment_year=r["judgment_year"],
+                file_number=r["file_number"],
+                match_type=r["match_type"] or "case_name",
+            )
+            for r in out_rows
+        ]
+        in_rows = store.conn.execute(
+            """
+            SELECT c.case_id, c.case_title, c.judgment_year, c.file_number, cc.match_type
+            FROM case_citations cc
+            JOIN cases c ON c.case_id = cc.src_case_id
+            WHERE cc.dst_case_id = ?
+            ORDER BY c.judgment_year DESC, c.cited_by_count DESC
+            LIMIT 6
+            """,
+            (cid,),
+        ).fetchall()
+        cited_by_list = [
+            CitationLink(
+                case_id=r["case_id"],
+                case_title=r["case_title"],
+                judgment_year=r["judgment_year"],
+                file_number=r["file_number"],
+                match_type=r["match_type"] or "case_name",
+            )
+            for r in in_rows
+        ]
+    except sqlite3.OperationalError:
+        pass
+    return cites_cnt, cited_by_cnt, pr_score, cites_list, cited_by_list
+
+
 def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDossier:
     cid = row["case_id"]
     try:
@@ -355,6 +431,7 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         judgment_year=row["judgment_year"],
         case_title=row["case_title"],
     )
+    cites_cnt, cited_by_cnt, pr_score, cites_list, cited_by_list = _fetch_case_citations(row)
     return CourtCaseDossier(
         case_id=cid,
         case_title=row["case_title"],
@@ -378,6 +455,11 @@ def _row_to_dossier(row: sqlite3.Row, score: float | None = None) -> CourtCaseDo
         verbatim_order=ratio_fields["verbatim_order"],
         verbatim_order_page=ratio_fields["verbatim_order_page"],
         authorities_cited=ratio_fields["authorities_cited"],
+        cites_count=cites_cnt,
+        cited_by_count=cited_by_cnt,
+        pagerank_score=pr_score,
+        cites_cases=cites_list,
+        cited_by_cases=cited_by_list,
         sections_cited=secs,
         holdings=clean_holdings,
         chronology=[ChronologyStep(**step) for step in raw_chronology],
@@ -640,7 +722,9 @@ def search_local_nyayasetu(
             kw_hits = sum(1 for kw in issue_kws if kw in text_low)
             yr = row["judgment_year"] or 0
             recency = 0.025 if yr >= 2015 else 0.0
-            final_sc = sc + (0.018 * min(tok_hits, 6)) + (0.05 * min(kw_hits, 3)) + recency
+            pr_val = store.row_pageranks[rid] if rid < len(store.row_pageranks) else 0.0
+            authority_boost = 0.045 * min(pr_val, 4.5) / 4.5
+            final_sc = sc + (0.018 * min(tok_hits, 6)) + (0.05 * min(kw_hits, 3)) + recency + authority_boost
             min_gate = 0.50 if (sims is not None and float(sims[rid]) < 0.54 and rid not in fts_hits) else 0.42
             if final_sc >= min_gate:
                 reranked.append((final_sc, row))
@@ -1052,57 +1136,294 @@ async def search_by_voice(
     return result
 
 
-def _build_pdf_bytes(row: sqlite3.Row) -> bytes:
-    doc = fitz.open()
-    meta_lines = [
-        f"NYAYASETU VERIFIED COURT CASE PAPER — {row['case_id']}",
-        "=" * 72,
-        f"Case Title:        {row['case_title']}",
-        f"File / Case No.:   {row['file_number'] or 'See judgment text'}",
-        f"Court:             {row['court']}",
-        f"Judgment Year:     {row['judgment_year'] or 'See text'}"
-        + (f" ({row['years_elapsed']} yrs span)" if row["years_elapsed"] else ""),
-        f"Timeline:          {row['timeline'] or 'N/A'}",
-        f"Hon'ble Judge(s):  {row['judge'] or 'See judgment text'}",
-        f"Petitioner:        {row['petitioner'] or 'See judgment text'}",
-        f"Petitioner Counsel:{row['petitioner_counsel'] or 'See judgment text'}",
-        f"Respondent:        {row['respondent'] or 'See judgment text'}",
-        f"Respondent Counsel:{row['respondent_counsel'] or 'See judgment text'}",
-        f"Forwardings:       {row['forwardings'] or 'N/A'}",
-        "=" * 72,
-        "",
-        "HOLDINGS / SUMMARY:",
-        row["holdings"],
-        "",
-        "=" * 72,
-        "FULL JUDGMENT TEXT:",
-        "",
-        row["full_text"],
+def _html_escape(val: Any) -> str:
+    return html.escape(str(val or ""), quote=True)
+
+
+def _format_body_html(raw_text: str) -> str:
+    if not raw_text:
+        return "<p>Full text not stored in local index.</p>"
+    max_chars = 90000
+    truncated = len(raw_text) > max_chars
+    snippet = raw_text[:max_chars] if truncated else raw_text
+    chunks: list[str] = []
+    for raw_para in snippet.splitlines():
+        line = raw_para.strip()
+        if not line:
+            continue
+        m_page = re.match(r"^(?:---+\s*PAGE\s+(\d+)\s*---+|\[\s*Page\s+(\d+)\s*\])$", line, re.IGNORECASE)
+        if m_page:
+            pnum = m_page.group(1) or m_page.group(2)
+            chunks.append(f'<div class="page-marker">Judgment Page {_html_escape(pnum)}</div>')
+            continue
+        chunks.append(f"<p>{_html_escape(line)}</p>")
+    if truncated:
+        chunks.append(
+            '<p class="trunc-note">[Long archival judgment truncated in formatted PDF view at 90,000 chars — download ?format=txt for complete raw text.]</p>'
+        )
+    return "\n".join(chunks)
+
+
+def _build_pdf_bytes(row: sqlite3.Row, cover_only: bool = False) -> bytes:
+    cid = str(row["case_id"])
+    clean_holdings = re.sub(r"^[%#*_`\s]+", "", str(row["holdings"] or "")).strip()
+    ratio_fields = extract_legalstreet_ratio_fields(
+        raw_text=str(_row_get(row, "full_text") or ""),
+        holdings=clean_holdings,
+        file_number=row["file_number"],
+        judgment_year=row["judgment_year"],
+        case_title=row["case_title"],
+    )
+    cites_cnt, cited_by_cnt, pr_score, cites_list, cited_by_list = _fetch_case_citations(row)
+    try:
+        secs = json.loads(row["sections_cited"] or "[]")
+    except ValueError:
+        secs = []
+
+    neutral_cite = ratio_fields.get("neutral_citation") or row["file_number"] or cid
+    court_level = str(_row_get(row, "court_level") or "supreme_court")
+    binding_scope = str(
+        _row_get(row, "binding_scope")
+        or ("Binding Pan-India (Article 141)" if court_level == "supreme_court" else f"Persuasive / Regional")
+    )
+    year_span = f"{row['judgment_year'] or 'See text'}" + (
+        f" ({row['years_elapsed']} yrs span)" if row["years_elapsed"] else ""
+    )
+
+    sec_pills = "".join(
+        f'<span class="pill">{_html_escape(s)}</span>' for s in secs[:14]
+    ) or '<span class="muted">Extracted provisions indexed inside full text</span>'
+
+    def _cite_links_html(links: list[CitationLink], empty_msg: str) -> str:
+        if not links:
+            return f'<div class="muted">{_html_escape(empty_msg)}</div>'
+        items = []
+        for lk in links:
+            yr_txt = f" ({lk.judgment_year})" if lk.judgment_year else ""
+            fn_txt = f" · {lk.file_number}" if lk.file_number else ""
+            href = f"http://localhost/api/cases/{_html_escape(lk.case_id)}/download?format=pdf"
+            items.append(
+                f'<li><a href="{href}">{_html_escape(lk.case_title)}{_html_escape(yr_txt)}</a>'
+                f'<span class="cite-meta">{_html_escape(fn_txt)} [{_html_escape(lk.match_type)}]</span></li>'
+            )
+        return f'<ul class="cite-list">{"".join(items)}</ul>'
+
+    cites_html = _cite_links_html(
+        cites_list,
+        ", ".join(ratio_fields.get("authorities_cited") or []) or "No linked SC authorities inside 2012–2026 index.",
+    )
+    cited_by_html = _cite_links_html(
+        cited_by_list,
+        "No later indexed SC benches (2012–2026) linked yet.",
+    )
+
+    verbatim_html = ""
+    if ratio_fields.get("verbatim_order"):
+        pg = ratio_fields.get("verbatim_order_page")
+        pg_badge = f'<span class="pg-badge">Pinpoint Page {_html_escape(pg)}</span>' if pg else ""
+        verbatim_html = f"""
+        <div class="callout-verbatim">
+          <div class="sec-head">WHAT THE COURT ORDERED (VERBATIM) {pg_badge}</div>
+          <p class="verbatim-txt">{_html_escape(ratio_fields['verbatim_order'])}</p>
+        </div>
+        """
+
+    fwd_row = ""
+    if row["forwardings"]:
+        fwd_row = f"""
+        <tr>
+          <td colspan="2"><span class="lbl">Lower-Court Forwardings &amp; Appeal History:</span> {_html_escape(row['forwardings'])}</td>
+        </tr>
+        """
+
+    body_section = ""
+    if not cover_only:
+        body_section = f"""
+        <div class="body-divider">VERIFIED JUDGMENT TEXT &amp; BENCH REASONING</div>
+        <div class="body-text">{_format_body_html(str(_row_get(row, 'full_text') or ''))}</div>
+        """
+    else:
+        body_section = """
+        <div class="cover-note">
+          <strong>Official Supreme Court Pages Attached Below:</strong> The pages immediately following this NyayaSetu Executive Ratio &amp; Citation Dossier are the authentic Supreme Court of India PDF pages.
+        </div>
+        """
+
+    user_css = """
+    body { font-family: serif; font-size: 9.8pt; line-height: 1.44; color: #142622; margin: 0; }
+    .masthead { background-color: #16352F; color: #FBF9F2; padding: 14px 16px; border-bottom: 4px solid #FDB72E; margin-bottom: 12px; }
+    .kicker { font-family: sans-serif; font-size: 8pt; font-weight: bold; letter-spacing: 1px; color: #FDB72E; margin-bottom: 4px; }
+    .title { font-family: serif; font-size: 15pt; font-weight: bold; color: #FFFFFF; margin: 0 0 8px 0; }
+    .badge-row { font-family: sans-serif; font-size: 8.2pt; color: #E2ECE8; }
+    .badge-pill { display: inline-block; background-color: #214B42; color: #FDB72E; padding: 2px 7px; border: 1px solid #356B5F; margin-right: 6px; font-weight: bold; }
+    table.meta { width: 100%; border-collapse: collapse; margin-bottom: 12px; font-size: 9pt; }
+    table.meta td { border: 1px solid #D9CEB8; padding: 6px 8px; vertical-align: top; background-color: #FBF9F2; width: 50%; }
+    .lbl { font-family: sans-serif; font-size: 7.5pt; font-weight: bold; color: #4C605A; text-transform: uppercase; display: block; margin-bottom: 2px; }
+    .callout-verbatim { border-left: 4px solid #16352F; background-color: #EEF6F2; padding: 9px 12px; margin-bottom: 11px; }
+    .ratio-box { border: 1px solid #D9CEB8; background-color: #F6F1E3; padding: 9px 12px; margin-bottom: 11px; }
+    .graph-box { border: 1px solid #D9CEB8; background-color: #FFFFFF; padding: 9px 12px; margin-bottom: 12px; }
+    .sec-head { font-family: sans-serif; font-size: 8.2pt; font-weight: bold; color: #16352F; letter-spacing: 0.6px; margin-bottom: 5px; }
+    .pg-badge { background-color: #16352F; color: #FDB72E; padding: 1px 6px; font-size: 7.5pt; margin-left: 6px; }
+    .verbatim-txt { margin: 0; font-style: italic; color: #142622; }
+    .pill { display: inline-block; font-family: sans-serif; font-size: 8pt; background-color: #F0ECE0; border: 1px solid #D4C8AF; color: #16352F; padding: 1px 6px; margin: 2px 4px 2px 0; }
+    .cite-grid { width: 100%; border-collapse: collapse; margin-top: 6px; }
+    .cite-grid td { width: 50%; vertical-align: top; padding: 4px 8px 4px 0; font-size: 8.7pt; }
+    ul.cite-list { margin: 3px 0 0 14px; padding: 0; }
+    ul.cite-list li { margin-bottom: 3px; }
+    ul.cite-list a { color: #0F4D3F; text-decoration: underline; font-weight: bold; }
+    .cite-meta { font-family: sans-serif; font-size: 7.5pt; color: #5C6F68; }
+    .muted { font-size: 8.3pt; color: #5C6F68; }
+    .body-divider { font-family: sans-serif; font-size: 9pt; font-weight: bold; color: #16352F; border-top: 2px solid #16352F; border-bottom: 1px solid #D9CEB8; padding: 5px 0; margin: 12px 0 8px 0; }
+    .page-marker { font-family: sans-serif; font-size: 8pt; font-weight: bold; color: #4C605A; border-bottom: 1px dashed #D9CEB8; margin: 10px 0 4px 0; padding-bottom: 2px; }
+    .body-text p { margin: 0 0 6px 0; text-align: justify; }
+    .trunc-note { font-family: sans-serif; font-size: 8.5pt; color: #7B4B12; background-color: #FDF4DC; padding: 6px 8px; border: 1px solid #EBD59D; }
+    .cover-note { font-family: sans-serif; font-size: 8.6pt; color: #16352F; background-color: #EEF6F2; border: 1px solid #B7D3C7; padding: 7px 10px; margin-top: 8px; }
+    """
+
+    html_doc = f"""<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8" /></head>
+<body>
+  <div class="masthead">
+    <div class="kicker">NYAYASETU · GROUNDED INDIAN LEGAL DOSSIER · { _html_escape(cid) }</div>
+    <h1 class="title">{_html_escape(row['case_title'])}</h1>
+    <div class="badge-row">
+      <span class="badge-pill">Neutral / Case Ref: {_html_escape(neutral_cite)}</span>
+      <span class="badge-pill">Cited By: {cited_by_cnt} Benches · Cites: {cites_cnt} Precedents</span>
+      <span>PageRank Authority: {pr_score:.2f}</span>
+    </div>
+  </div>
+
+  <table class="meta">
+    <tr>
+      <td><span class="lbl">File / Appeal Number</span>{_html_escape(row['file_number'] or 'See judgment text')}</td>
+      <td><span class="lbl">Court &amp; Binding Authority</span>{_html_escape(row['court'])} · {_html_escape(binding_scope)}</td>
+    </tr>
+    <tr>
+      <td><span class="lbl">Hon'ble Judge(s)</span>{_html_escape(row['judge'] or 'See judgment text')}</td>
+      <td><span class="lbl">Judgment Year &amp; Timeline</span>{_html_escape(year_span)} · {_html_escape(row['timeline'] or 'N/A')}</td>
+    </tr>
+    <tr>
+      <td><span class="lbl">Petitioner &amp; Counsel</span>{_html_escape(row['petitioner'] or 'See text')} — <em>{_html_escape(row['petitioner_counsel'] or 'On record')}</em></td>
+      <td><span class="lbl">Respondent &amp; Counsel</span>{_html_escape(row['respondent'] or 'See text')} — <em>{_html_escape(row['respondent_counsel'] or 'On record')}</em></td>
+    </tr>
+    {fwd_row}
+  </table>
+
+  {verbatim_html}
+
+  <div class="ratio-box">
+    <div class="sec-head">COURT HOLDINGS &amp; RATIO DECIDENDI</div>
+    <p style="margin:0;">{_html_escape(clean_holdings or 'See full judgment reasoning below.')}</p>
+  </div>
+
+  <div class="graph-box">
+    <div class="sec-head">CITATION GRAPH &amp; APPLICABLE STATUTORY PROVISIONS</div>
+    <div style="margin-bottom:6px;">{sec_pills}</div>
+    <table class="cite-grid">
+      <tr>
+        <td>
+          <span class="lbl">Cites (Authorities Relied Upon · {cites_cnt})</span>
+          {cites_html}
+        </td>
+        <td>
+          <span class="lbl">Cited By (Later Benches · {cited_by_cnt})</span>
+          {cited_by_html}
+        </td>
+      </tr>
+    </table>
+  </div>
+
+  {body_section}
+</body>
+</html>"""
+
+    story = fitz.Story(html=html_doc, user_css=user_css)
+    buf = io.BytesIO()
+    writer = fitz.DocumentWriter(buf)
+    mediabox = fitz.paper_rect("a4")
+    where = mediabox + (36, 36, -36, -42)
+    more = True
+    while more:
+        dev = writer.begin_page(mediabox)
+        more, _ = story.place(where)
+        story.draw(dev, None)
+        writer.end_page()
+    writer.close()
+
+    out_doc = fitz.open("pdf", buf.getvalue())
+    total_pgs = len(out_doc)
+    all_links = list(cites_list) + list(cited_by_list)
+    for idx, page in enumerate(out_doc):
+        if idx < 2 and all_links:
+            for lk in all_links:
+                label_snip = lk.case_title[:42].strip()
+                if not label_snip:
+                    continue
+                uri = f"http://localhost/api/cases/{lk.case_id}/download?format=pdf"
+                for rect in page.search_for(label_snip):
+                    page.insert_link({"kind": fitz.LINK_URI, "from": rect, "uri": uri})
+        footer = f"NyayaSetu Grounded Legal Research  |  {cid}  |  Page {idx + 1} of {total_pgs}"
+        page.insert_text((36, 822), footer, fontsize=7.8, fontname="helv", color=(0.30, 0.38, 0.35))
+    return out_doc.tobytes(garbage=4, deflate=True)
+
+
+@app.get("/cases/{case_id}", response_model=CourtCaseDossier)
+async def get_case_detail(case_id: str) -> CourtCaseDossier:
+    """Return complete dossier, chronology tree, and bidirectional citation graph for any indexed case."""
+    if store.conn is None:
+        raise HTTPException(status_code=503, detail="Case store unavailable.")
+    row = store.conn.execute("SELECT * FROM cases WHERE case_id = ?", (case_id,)).fetchone()
+    if row is None:
+        raise HTTPException(status_code=404, detail=f"Case '{case_id}' not found.")
+    return _row_to_dossier(row)
+
+
+@app.get("/statutes/lookup", response_model=list[StatuteMatch])
+async def lookup_statutes(
+    q: str = Query(..., min_length=1, max_length=160),
+    limit: int = Query(default=4, ge=1, le=10),
+) -> list[StatuteMatch]:
+    """Lookup Bare Act provisions matching a section tag or statutory keyword."""
+    if store.conn is None:
+        raise HTTPException(status_code=503, detail="Case store unavailable.")
+    q_vec = None
+    if store.embedder is not None:
+        vec = np.asarray(list(store.embedder.embed([q]))[0], dtype=np.float32)
+        nrm = float(np.linalg.norm(vec))
+        q_vec = vec / nrm if nrm > 0 else vec
+    matches = _match_statutes(store.conn, q, q_vec=q_vec, matched_issues=None, limit=limit)
+    if matches:
+        return matches
+
+    # Direct SQL LIKE fallback for shorthand section tags such as "Section 41A CrPC" or "Article 21"
+    nums = re.findall(r"\b\d+[A-Za-z]?\b", q)
+    like_terms = [f"%{q.strip()}%"]
+    sql = "SELECT * FROM statutes WHERE section LIKE ? OR title LIKE ?"
+    params: list[Any] = [like_terms[0], like_terms[0]]
+    for num in nums[:2]:
+        sql += " OR section LIKE ? OR summary LIKE ?"
+        params.extend([f"%{num}%", f"%{num}%"])
+    sql += " LIMIT ?"
+    params.append(limit)
+    rows = store.conn.execute(sql, params).fetchall()
+    return [
+        StatuteMatch(
+            section=r["section"],
+            act_name=r["act_name"],
+            title=r["title"],
+            summary=r["summary"],
+            era=r["era"],
+        )
+        for r in rows
     ]
-    full_str = "\n".join(meta_lines)
-    # Word-wrap cleanly into paginated A4 PDF pages
-    import textwrap
-
-    wrapped: list[str] = []
-    for para in full_str.splitlines():
-        if not para.strip():
-            wrapped.append("")
-        else:
-            wrapped.extend(textwrap.wrap(para, width=92))
-
-    lines_per_page = 56
-    for i in range(0, len(wrapped), lines_per_page):
-        page = doc.new_page(width=595, height=842)
-        chunk_txt = "\n".join(wrapped[i : i + lines_per_page])
-        page.insert_text((44, 48), chunk_txt, fontsize=9.2, fontname="helv")
-
-    return doc.tobytes()
 
 
 @app.get("/cases/{case_id}/download")
 async def download_case(
     case_id: str,
     format: str = Query(default="pdf", pattern="^(pdf|txt)$"),
+    raw: bool = Query(default=False),
 ) -> Response:
     if store.conn is None:
         raise HTTPException(status_code=503, detail="Case store unavailable.")
@@ -1137,13 +1458,24 @@ async def download_case(
     if raw_rel:
         raw_path = (DATA_DIR / str(raw_rel)).resolve()
         if str(raw_path).startswith(str(DATA_DIR.resolve())) and raw_path.is_file():
+            if raw:
+                return Response(
+                    content=raw_path.read_bytes(),
+                    media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="{safe_name}_raw.pdf"'},
+                )
+            cover_bytes = _build_pdf_bytes(row, cover_only=True)
+            cover_doc = fitz.open("pdf", cover_bytes)
+            raw_doc = fitz.open(raw_path)
+            cover_doc.insert_pdf(raw_doc)
+            merged_bytes = cover_doc.tobytes(garbage=4, deflate=True)
             return Response(
-                content=raw_path.read_bytes(),
+                content=merged_bytes,
                 media_type="application/pdf",
                 headers={"Content-Disposition": f'attachment; filename="{safe_name}.pdf"'},
             )
 
-    pdf_bytes = _build_pdf_bytes(row)
+    pdf_bytes = _build_pdf_bytes(row, cover_only=False)
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

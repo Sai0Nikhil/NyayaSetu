@@ -149,3 +149,56 @@ def test_gemini_20s_timeout_and_multimodel_fallback():
     assert res.engine == "gemini"
     assert len(res.fallback_trace) == 2
     assert "gemini-2.5-flash-lite" in (res.notice or "")
+
+
+@pytest.mark.skipif(not SQLITE_PATH.exists(), reason="Full SC SQLite corpus not present")
+def test_citation_graph_and_enriched_pdf_downloads():
+    """Verify citation graph links, statute lookup, styled PDF generation, and 2026 raw+cover PDF merge."""
+    import sqlite3
+    try:
+        import pymupdf as fitz
+    except ImportError:
+        import fitz
+
+    os.environ["CASE_ENGINE_SKIP_LOAD"] = "false"
+    from services.case_engine import main as ce_main
+
+    with TestClient(ce_main.app) as client:
+        case_res = client.get("/cases/landmark_arnesh_kumar_2014")
+        assert case_res.status_code == 200, case_res.text
+        arnesh = case_res.json()
+        assert arnesh["cited_by_count"] > 0
+        assert arnesh["pagerank_score"] > 0
+        assert len(arnesh["cited_by_cases"]) > 0
+
+        stat_res = client.get("/statutes/lookup", params={"q": "Section 41A CrPC", "limit": 4})
+        assert stat_res.status_code == 200, stat_res.text
+        assert len(stat_res.json()) >= 1
+
+        pdf_res = client.get("/cases/landmark_arnesh_kumar_2014/download", params={"format": "pdf"})
+        assert pdf_res.status_code == 200
+        assert pdf_res.headers["content-type"] == "application/pdf"
+        doc = fitz.open("pdf", pdf_res.content)
+        assert len(doc) >= 2
+        combined_text = "\n".join(p.get_text() for p in doc)
+        assert "NYAYASETU" in combined_text
+        assert "COURT HOLDINGS & RATIO DECIDENDI" in combined_text
+        assert "CITATION GRAPH" in combined_text
+        total_links = sum(len(p.get_links()) for p in doc[:2])
+        assert total_links >= 1
+
+        conn = sqlite3.connect(SQLITE_PATH)
+        row_2026 = conn.execute(
+            "SELECT case_id FROM cases WHERE raw_pdf_path IS NOT NULL AND raw_pdf_path != '' LIMIT 1"
+        ).fetchone()
+        conn.close()
+        if row_2026:
+            cid_2026 = row_2026[0]
+            enriched_2026 = client.get(f"/cases/{cid_2026}/download", params={"format": "pdf"})
+            raw_2026 = client.get(f"/cases/{cid_2026}/download", params={"format": "pdf", "raw": "true"})
+            assert enriched_2026.status_code == 200 and raw_2026.status_code == 200
+            d_enriched = fitz.open("pdf", enriched_2026.content)
+            d_raw = fitz.open("pdf", raw_2026.content)
+            assert len(d_enriched) >= len(d_raw) + 1
+            assert "Supreme Court Pages Attached Below" in d_enriched[0].get_text()
+
